@@ -1,98 +1,92 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Symbraz Connect API - Implementation Notes (as of Auth + Organization)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Notes only cover what's implemented and testable right now. Not a full spec, see the FRD for that.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Stack
 
-## Description
+- NestJS, TypeORM, PostgreSQL
+- Validation: `class-validator` + `class-transformer`, global `ValidationPipe({ whitelist: true, transform: true })` already wired in `main.ts`
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Required env vars
 
-## Project setup
-
-```bash
-$ npm install
+```
+DB_HOST=localhost
+DB_PORT=5432
+DB_USERNAME=postgres
+DB_PASSWORD=postgres
+DB_NAME=symbraz
+JWT_ACCESS_SECRET=<long random string>
+JWT_ACCESS_EXPIRY_SECONDS=900
 ```
 
-## Compile and run the project
+`synchronize: true` is on outside of `production` (`NODE_ENV`), so schema auto-creates on boot. No migrations yet.
 
-```bash
-# development
-$ npm run start
+## Auth model
 
-# watch mode
-$ npm run start:dev
+- **Access token**: JWT, `Authorization: Bearer <token>`, default expiry 900s (15 min). Payload: `{ sub, email, roles }`.
+- **Refresh token**: opaque random string (not a JWT), returned once at register/login/refresh, stored server-side only as a SHA-256 hash. Rotates on every use, calling `/auth/refresh` consumes the old one and issues a new pair. A leaked, already-used refresh token is dead.
+- **Global guard**: `JwtAuthGuard` is registered app-wide (`APP_GUARD`). Every route requires a valid access token by default. Routes are opted out individually with `@Public()`. Currently public: `register`, `login`, `refresh`.
+- **Password policy**: min 12 chars, upper, lower, number, special char. Enforced by regex in `RegisterDto`. Breach-list checking (HaveIBeenPwned-style) is not implemented yet.
+- No OAuth, phone/OTP, magic link, SSO, or 2FA enrollment yet, only email/password.
 
-# production mode
-$ npm run start:prod
-```
+## User controller (minimal, not the full profile system)
 
-## Run tests
+`UserController` exposes two read-only endpoints over the existing `User` entity:
 
-```bash
-# unit tests
-$ npm run test
+- `GET /users/me` - current user, resolved from the access token
+- `GET /users/:id` - lookup by id, no ownership or visibility check yet
 
-# e2e tests
-$ npm run test:e2e
+Both return a `UserResponseDto` (hand-mapped, not the raw entity), which deliberately excludes `passwordHash` and any other sensitive column. `UserResponseDto.fromEntity()` is the single place field exposure is decided, add new `User` columns there explicitly rather than assuming they're safe to return.
 
-# test coverage
-$ npm run test:cov
-```
+This is intentionally **not** the full profile system from FRD section 4. No portfolio, no learner/tutor/employer profile schema, no per-field privacy visibility (Public/Registered/Connections/Employers/Private). `GET /users/:id` currently returns the same shape to everyone regardless of who's asking, that's a known gap to close once the real profile + privacy-controls feature is built, not an oversight to "fix" in isolation.
 
-## Deployment
+## Organization model
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+- One `User` can own multiple orgs. `Organization.ownerId` is set from the JWT on creation, not client-supplied.
+- `slug` is server-generated from `name` (lowercased, hyphenated, de-duped with a numeric suffix on collision). Never accept `slug` from a client.
+- Creating an org auto-creates an `OWNER` membership row for the creator. Ownership and org-membership are two different rows, membership has its own lifecycle (`INVITED` -> `ACTIVE` -> `REMOVED`).
+- Being an `OWNER` or `ADMIN` member implicitly satisfies any permission check. `MEMBER` role needs explicit `PermissionVerb`s assigned on invite/update.
+- Org verification is document-by-document (`OrganizationVerification`, one row per submission). Org-level `verificationStatus` only flips to `VERIFIED` once every required KYB document type's *latest* submission is `VERIFIED`. Resubmitting after rejection is a new row, old rejected rows are kept for audit history.
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### RBAC on Organization endpoints
 
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
+`OrganizationRoleGuard` + `@RequireOrgPermission(...)`, applied per-route:
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+| Behavior | Meaning |
+|---|---|
+| No decorator | Guard not applied, route is open to any authenticated user |
+| `@RequireOrgPermission()` (empty) | Must be an `ACTIVE` member of the org, no specific verb required |
+| `@RequireOrgPermission(PermissionVerb.X)` | Must be `ACTIVE`, and either `OWNER`/`ADMIN`, or a `MEMBER` holding verb `X` |
 
-## Resources
+Org ID is always read from the `:id` route param, so the guard only works correctly on routes shaped `/organizations/:id/...`.
 
-Check out a few resources that may come in handy when working with NestJS:
+`reviewVerification` (`PATCH /organizations/:id/verifications/:verificationId/review`) is **intentionally left unguarded by `OrganizationRoleGuard`**. Reviewing KYB documents is a platform Compliance Officer action, not something an org's own admin should be able to do to themselves. It has no guard at all right now, this is a known gap until the Admin module and a `PlatformRoleGuard` exist. Do not treat this endpoint as safe in anything beyond local testing.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Known gaps / deferred (don't file these as bugs)
 
-## Support
+- No migrations, `synchronize` only
+- No rate limiting anywhere
+- `reviewVerification` has zero access control right now
+- No email/phone verification flow (fields exist on `User`, nothing sets them outside `markEmailVerified` being called manually)
+- No 2FA despite the entity columns existing
+- `GET /users/:id` has no visibility/privacy control, returns the same fields to any authenticated caller (see User controller section above)
+- Wallet, Learning Marketplace, Talent Marketplace, Community, AI: not started
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
 
-## Stay in touch
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
 
-## License
+### TO DOs
+### Per the FRD's own numbered order:
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+1.    Identity & Auth + basic security, done (email/password, JWT, refresh tokens; OAuth/SSO/2FA/phone-OTP still deferred)
+2.   Technical foundation, done alongside #1 (API gateway equivalent, core     DBschema, module structure)
+3.   Wallet core, just finished (Fiat ledger + escrow, crypto deferred)
+4.   Profile system ← next
+5.   Dashboard shell + navigation
+6.   Learning Marketplace booking + escrow release
+7.   Communication core (messaging + video)
+8.   Talent Marketplace
+9.   Admin/ops basics
+10.  Community Platform
+11.  AI layer
+12.  Crypto/Web3, SSO, multi-tenant, gamification

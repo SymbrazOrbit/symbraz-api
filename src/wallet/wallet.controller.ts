@@ -1,0 +1,162 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { WalletService } from './wallet.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { InitiateDepositDto } from './dtos/initiate-deposit.dto';
+import { ConfirmDepositDto } from './dtos/confirm-deposit.dto';
+import { RequestWithdrawalDto } from './dtos/request-withdrawal.dto';
+import { ConfirmWithdrawalDto } from './dtos/confirm-withdrawal.dto';
+import { TransferFundsDto } from './dtos/transfer-funds.dto';
+import { CreateEscrowHoldDto } from './dtos/create-escrow-hold.dto';
+import { ReleaseEscrowDto } from './dtos/release-escrow.dto';
+import { RefundEscrowDto } from './dtos/refund-escrow.dto';
+import { DisputeEscrowDto } from './dtos/dispute-escrow.dto';
+import { WalletTransaction } from './entities/wallet-transaction.entity';
+import { Wallet } from './entities/wallet.entity';
+import { WalletBalance } from './entities/wallet-balance.entity';
+import { CurrencyCode } from './enums/currency-code.enum';
+import { EscrowHold } from './entities/escrow-hold.entity';
+
+@ApiTags('Wallet')
+@ApiBearerAuth('access-token')
+@Controller('wallet')
+export class WalletController {
+  constructor(private readonly walletService: WalletService) {}
+
+  @Get('me')
+  @ApiOperation({ summary: 'Get (or auto-provision) the current user\'s wallet' })
+  @ApiOkResponse({ type: Wallet })
+  getMyWallet(@CurrentUser() user: ICurrentUser) {
+    return this.walletService.getMyWallet(user.id);
+  }
+
+  @Get('me/balances')
+  @ApiOperation({ summary: 'List balances per currency for the current user' })
+  @ApiOkResponse({ type: WalletBalance, isArray: true })
+  getMyBalances(@CurrentUser() user: ICurrentUser) {
+    return this.walletService.getMyBalances(user.id);
+  }
+
+  @Get('me/transactions')
+  @ApiOperation({ summary: 'List the current user\'s transaction history, filterable' })
+  @ApiOkResponse({ type: WalletTransaction, isArray: true })
+  getMyTransactions(
+    @CurrentUser() user: ICurrentUser,
+    @Query('currency') currency?: CurrencyCode,
+    @Query('type') type?: string,
+    @Query('status') status?: string,
+    @Query('fromDate') fromDate?: string,
+    @Query('toDate') toDate?: string,
+  ) {
+    return this.walletService.getMyTransactions(user.id, {
+      currency,
+      type,
+      status,
+      fromDate: fromDate ? new Date(fromDate) : undefined,
+      toDate: toDate ? new Date(toDate) : undefined,
+    });
+  }
+
+  @Post('me/deposits/initiate')
+  @ApiOperation({
+    summary: 'Initiate a deposit',
+    description: 'Creates a PENDING transaction and resolves which gateway (Paystack/Stripe) would handle it. Does not credit the balance yet.',
+  })
+  @ApiOkResponse({ type: WalletTransaction })
+  initiateDeposit(@CurrentUser() user: ICurrentUser, @Body() dto: InitiateDepositDto) {
+    return this.walletService.initiateDeposit(user.id, dto.currency, dto.amount, dto.description);
+  }
+
+  @Post('deposits/:transactionId/confirm')
+  @ApiOperation({
+    summary: 'Confirm a deposit and credit the balance',
+    description: 'TEMPORARY: this should be a verified gateway webhook handler, not a client-callable endpoint. No permission check applied yet, any authenticated user can currently confirm any deposit. Do not expose this in the frontend.',
+  })
+  @ApiOkResponse({ type: WalletTransaction })
+  confirmDeposit(
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() dto: ConfirmDepositDto,
+  ) {
+    return this.walletService.confirmDeposit(transactionId, dto.succeeded, dto.gatewayReference);
+  }
+
+  @Post('me/withdrawals/request')
+  @ApiOperation({
+    summary: 'Request a withdrawal',
+    description: 'Debits balance immediately into a pending state, funds are not spendable again unless the withdrawal fails.',
+  })
+  @ApiOkResponse({ type: WalletTransaction })
+  requestWithdrawal(@CurrentUser() user: ICurrentUser, @Body() dto: RequestWithdrawalDto) {
+    return this.walletService.requestWithdrawal(user.id, dto.currency, dto.amount, dto.description);
+  }
+
+  @Post('withdrawals/:transactionId/confirm')
+  @ApiOperation({
+    summary: 'Confirm or fail a pending withdrawal',
+    description: 'TEMPORARY: same caveat as deposit confirmation, belongs behind Finance Administrator access, not open as-is.',
+  })
+  @ApiOkResponse({ type: WalletTransaction })
+  confirmWithdrawal(
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+    @Body() dto: ConfirmWithdrawalDto,
+  ) {
+    return this.walletService.confirmWithdrawal(transactionId, dto.succeeded, dto.gatewayReference);
+  }
+
+  @Post('me/transfers')
+  @ApiOperation({ summary: 'Transfer funds internally to another user, same currency' })
+  transfer(@CurrentUser() user: ICurrentUser, @Body() dto: TransferFundsDto) {
+    return this.walletService.transfer(user.id, dto.toUserId, dto.currency, dto.amount, dto.description);
+  }
+
+  @Post('escrow')
+  @ApiOperation({
+    summary: 'Create an escrow hold (learner/employer pays into escrow)',
+    description: 'In production this should be called by the Learning/Talent Marketplace services at booking/hiring time, not directly by an end-user client. Exposed here for testing until those modules exist.',
+  })
+  @ApiOkResponse({ type: EscrowHold })
+  createEscrowHold(@CurrentUser() user: ICurrentUser, @Body() dto: CreateEscrowHoldDto) {
+    return this.walletService.createEscrowHold({
+      payerUserId: user.id,
+      payeeUserId: dto.payeeUserId,
+      currency: dto.currency,
+      amount: dto.amount,
+      commissionPercent: dto.commissionPercent,
+      relatedEntityType: dto.relatedEntityType,
+      relatedEntityId: dto.relatedEntityId,
+      autoReleaseAt: dto.autoReleaseAt ? new Date(dto.autoReleaseAt) : undefined,
+    });
+  }
+
+  @Get('escrow/:id')
+  @ApiOperation({ summary: 'Get an escrow hold by id' })
+  @ApiOkResponse({ type: EscrowHold })
+  getEscrowHold(@Param('id', ParseUUIDPipe) id: string) {
+    return this.walletService.getEscrowHold(id);
+  }
+
+  @Post('escrow/:id/release')
+  @ApiOperation({
+    summary: 'Release an escrow hold to the payee',
+    description: 'No permission check yet, should eventually require the release trigger\'s corresponding actor (tutor marking session complete, employer confirming delivery, or an admin) rather than any authenticated user.',
+  })
+  @ApiOkResponse({ type: EscrowHold })
+  releaseEscrow(@Param('id', ParseUUIDPipe) id: string, @Body() dto: ReleaseEscrowDto) {
+    return this.walletService.releaseEscrow(id, dto.trigger);
+  }
+
+  @Post('escrow/:id/refund')
+  @ApiOperation({ summary: 'Refund an escrow hold back to the payer' })
+  @ApiOkResponse({ type: EscrowHold })
+  refundEscrow(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RefundEscrowDto) {
+    return this.walletService.refundEscrow(id, dto.reason);
+  }
+
+  @Post('escrow/:id/dispute')
+  @ApiOperation({ summary: 'Mark an escrow hold as disputed, pausing release' })
+  @ApiOkResponse({ type: EscrowHold })
+  disputeEscrow(@Param('id', ParseUUIDPipe) id: string, @Body() dto: DisputeEscrowDto) {
+    return this.walletService.disputeEscrow(id, dto.reason);
+  }
+}

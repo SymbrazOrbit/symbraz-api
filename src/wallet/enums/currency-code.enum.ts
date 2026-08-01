@@ -1,0 +1,16 @@
+export enum CurrencyCode {
+  USD = 'USD',
+  EUR = 'EUR',
+  GBP = 'GBP',
+  NGN = 'NGN',
+  CAD = 'CAD',
+  AUD = 'AUD',
+  AED = 'AED',
+  INR = 'INR',
+  ZAR = 'ZAR',
+  GHS = 'GHS',
+  KES = 'KES',
+  CHF = 'CHF',
+  JPY = 'JPY',
+  CNY = 'CNY',
+}

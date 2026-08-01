@@ -1,0 +1,213 @@
+### Symbraz Connect API - Endpoint Tests (Auth + Organization)
+### Requests are ordered so later ones can reuse earlier responses.
+
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+########################################
+# AUTH
+########################################
+
+### Register - primary user (will own the organization)
+# @name register
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Ada",
+  "lastName": "Obi",
+  "displayName": "Ada Obi",
+  "email": "ada.obi@example.com",
+  "phone": "+2348012345678",
+  "password": "Str0ng!PassNow",
+  "country": "Nigeria",
+  "state": "FCT",
+  "city": "Abuja",
+  "timezone": "Africa/Lagos",
+  "preferredLanguage": "en"
+}
+
+### Register - second user (will be invited as an org member)
+# @name registerMember
+POST http://localhost:3000/auth/register
+Content-Type: application/json
+
+{
+  "firstName": "Tunde",
+  "lastName": "Bello",
+  "displayName": "Tunde Bello",
+  "email": "tunde.bello@example.com",
+  "phone": "+2348023456789",
+  "password": "Str0ng!PassNow",
+  "country": "Nigeria",
+  "state": "Lagos",
+  "city": "Lagos",
+  "timezone": "Africa/Lagos",
+  "preferredLanguage": "en"
+}
+
+### Login - primary user (use this if you already registered and just need fresh tokens)
+# @name login
+POST http://localhost:3000/auth/login
+Content-Type: application/json
+
+{
+  "email": "ada.obi@example.com",
+  "password": "Str0ng!PassNow"
+}
+
+### Get current user (requires access token)
+GET http://localhost:3000/auth/me
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Refresh token (rotates: old refresh token becomes invalid after this call)
+# @name refreshed
+POST http://localhost:3000/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{register.response.body.refreshToken}}"
+}
+
+### Logout (revokes the given refresh token)
+POST http://localhost:3000/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshed.response.body.refreshToken}}"
+}
+
+
+########################################
+# USERS
+########################################
+
+### Get current user profile
+GET http://localhost:3000/users/me
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Get registerMember's profile (id used later when inviting them to the org)
+# @name registerMemberProfile
+GET http://localhost:3000/users/me
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+### Get a user by id (any authenticated user, no ownership check yet)
+GET http://localhost:3000/users/{{registerMemberProfile.response.body.id}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+
+########################################
+# ORGANIZATION
+########################################
+
+### Create organization (creator becomes OWNER automatically)
+# @name createOrg
+POST http://localhost:3000/organizations
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "name": "Symbraz Labs",
+  "description": "In-house engineering and R&D arm",
+  "industry": "Software",
+  "size": "11_50",
+  "website": "https://symbrazlabs.example.com",
+  "hqCountry": "Nigeria",
+  "hqState": "FCT",
+  "hqCity": "Abuja",
+  "hqAddress": "12 Independence Ave",
+  "branches": [
+    { "name": "Lagos Office", "country": "Nigeria", "state": "Lagos", "city": "Lagos" }
+  ],
+  "businessRegistrationNumber": "RC-123456",
+  "taxId": "TIN-987654"
+}
+
+### Get organization by id
+GET http://localhost:3000/organizations/{{createOrg.response.body.id}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Get organization by slug (server-generated, copy from createOrg response if needed)
+GET http://localhost:3000/organizations/slug/{{createOrg.response.body.slug}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Update organization (requires EDIT permission: OWNER/ADMIN, or MEMBER with EDIT verb)
+PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "description": "In-house engineering, R&D, and platform team",
+  "size": "51_200"
+}
+
+### List members (requires active membership only, no specific verb)
+GET http://localhost:3000/organizations/{{createOrg.response.body.id}}/members
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Invite member (requires ASSIGN permission: OWNER/ADMIN, or MEMBER with ASSIGN verb)
+### uses registerMemberProfile.response.body.id, fetched earlier in the USERS section above
+# @name inviteMember
+POST http://localhost:3000/organizations/{{createOrg.response.body.id}}/members
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "userId": "{{registerMemberProfile.response.body.id}}",
+  "role": "member",
+  "permissions": ["view", "create"]
+}
+
+### Accept invite (member accepts their own invite, no org-permission check, just ownership of the invite)
+PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}/accept
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+### Update member role/permissions (requires ASSIGN permission)
+PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "role": "admin",
+  "permissions": ["view", "create", "edit", "assign"]
+}
+
+### Remove member (requires DELETE permission)
+DELETE http://localhost:3000/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### List verification documents (requires active membership only)
+GET http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Submit verification document (requires CREATE permission)
+# @name submitVerification
+POST http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "documentType": "business_registration",
+  "documentUrl": "https://files.example.com/docs/rc-123456.pdf"
+}
+
+### Review verification document
+### NOT guarded by OrganizationRoleGuard yet (see README - platform admin action, pending Admin module).
+### Any authenticated user can currently call this. Treat as local-testing only.
+PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications/{{submitVerification.response.body.id}}/review
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "status": "verified"
+}
+
+### Review verification document - rejection example
+PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications/{{submitVerification.response.body.id}}/review
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "status": "rejected",
+  "rejectionReason": "Document image is not legible"
+}

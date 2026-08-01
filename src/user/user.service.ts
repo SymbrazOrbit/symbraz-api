@@ -1,0 +1,30 @@
+import { Injectable } from '@nestjs/common';
+import { UserCoreProvider } from './providers/user-core.provider';
+import { ICreateUserPayload } from './interfaces/create-user-payload.interface';
+import { User } from './user.entity';
+import { UserStatus } from '../common/enums/user-status.enum';
+
+@Injectable()
+export class UserService {
+  constructor(private readonly coreProvider: UserCoreProvider) {}
+
+  async createUser(payload: ICreateUserPayload): Promise<User> {
+    return this.coreProvider.create(payload);
+  }
+
+  async getById(id: string): Promise<User> {
+    return this.coreProvider.findById(id);
+  }
+
+  async getByEmail(email: string): Promise<User | null> {
+    return this.coreProvider.findByEmail(email);
+  }
+
+  async markEmailVerified(id: string): Promise<User> {
+    return this.coreProvider.markEmailVerified(id);
+  }
+
+  async updateStatus(id: string, status: UserStatus): Promise<User> {
+    return this.coreProvider.updateStatus(id, status);
+  }
+}
