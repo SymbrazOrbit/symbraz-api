@@ -62,6 +62,17 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 
 `reviewVerification` (`PATCH /organizations/:id/verifications/:verificationId/review`) is **intentionally left unguarded by `OrganizationRoleGuard`**. Reviewing KYB documents is a platform Compliance Officer action, not something an org's own admin should be able to do to themselves. It has no guard at all right now, this is a known gap until the Admin module and a `PlatformRoleGuard` exist. Do not treat this endpoint as safe in anything beyond local testing.
 
+## Profile system (Learner / Tutor / Employer)
+
+- Creating a role profile (`POST .../me`) auto-grants that role on `User.roles` via `UserService.addRole`.
+- `profile-shared` module: verification badges (award/revoke, no controller endpoint, admin/system-only via `ProfileSharedService`) and per-field visibility settings (`ProfileVisibilitySetting`).
+- **Not enforced yet**: visibility settings are stored but nothing reads them, `GET /users/:id` and all profile GETs ignore them.
+- **Not enforced yet**: `EmployerProfile.organizationId` has no ownership/membership check against `OrganizationMember`.
+- **Not enforced yet**: Tutor sub-resource deletes (`education/:id`, `certifications/:id`, `work-experience/:id`, `portfolio/:id`) have no ownership check.
+- **Not enforced yet**: Tutor KYC gate ("mandatory before payment/search visibility") — no KYC module exists.
+- Tutor `teachingExperience`/`consultingExperience`/`availability`/`pricing` are full-replace `jsonb` on PATCH, not merged.
+- Learner `savedTutorIds`/`communityIds`/`completedCourseIds` and escrow's `relatedEntityType/Id` are un-FK'd placeholders until those modules exist.
+
 ## Known gaps / deferred (don't file these as bugs)
 
 - No migrations, `synchronize` only
