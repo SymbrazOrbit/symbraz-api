@@ -13,7 +13,10 @@ export class ConsultingExperienceDto implements IConsultingExperience {
   @IsString({ each: true })
   industries: string[];
 
-  @ApiProperty({ type: [String], example: ['Reduced churn by 15% for a fintech client'] })
+  @ApiProperty({
+    type: [String],
+    example: ['Reduced churn by 15% for a fintech client'],
+  })
   @IsArray()
   @IsString({ each: true })
   outcomes: string[];

@@ -15,7 +15,9 @@ export class TransferFundsDto {
 
   @ApiProperty({ example: '100.00' })
   @IsString()
-  @Matches(MONEY_PATTERN, { message: 'amount must be a positive decimal with up to 2 decimal places' })
+  @Matches(MONEY_PATTERN, {
+    message: 'amount must be a positive decimal with up to 2 decimal places',
+  })
   amount: string;
 
   @ApiProperty({ required: false })

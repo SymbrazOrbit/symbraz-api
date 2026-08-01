@@ -12,7 +12,9 @@ export class WeeklyAvailabilitySlotDto implements IWeeklyAvailabilitySlot {
 
   @ApiProperty({ example: '09:00', description: '24-hour HH:mm' })
   @IsString()
-  @Matches(TIME_PATTERN, { message: 'startTime must be in HH:mm 24-hour format' })
+  @Matches(TIME_PATTERN, {
+    message: 'startTime must be in HH:mm 24-hour format',
+  })
   startTime: string;
 
   @ApiProperty({ example: '17:00', description: '24-hour HH:mm' })

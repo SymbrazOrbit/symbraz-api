@@ -1,11 +1,23 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsEnum,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { CurrencyCode } from '../enums/currency-code.enum';
 
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 
 export class CreateEscrowHoldDto {
-  @ApiProperty({ description: 'User UUID whose wallet receives funds on release' })
+  @ApiProperty({
+    description: 'User UUID whose wallet receives funds on release',
+  })
   @IsUUID()
   payeeUserId: string;
 
@@ -15,7 +27,9 @@ export class CreateEscrowHoldDto {
 
   @ApiProperty({ example: '100.00' })
   @IsString()
-  @Matches(MONEY_PATTERN, { message: 'amount must be a positive decimal with up to 2 decimal places' })
+  @Matches(MONEY_PATTERN, {
+    message: 'amount must be a positive decimal with up to 2 decimal places',
+  })
   amount: string;
 
   @ApiProperty({ example: 10, description: 'Commission percent, 0 to 100' })
@@ -24,7 +38,10 @@ export class CreateEscrowHoldDto {
   @Max(100)
   commissionPercent: number;
 
-  @ApiProperty({ example: 'booking', description: 'Not FK-enforced yet, see README' })
+  @ApiProperty({
+    example: 'booking',
+    description: 'Not FK-enforced yet, see README',
+  })
   @IsString()
   relatedEntityType: string;
 

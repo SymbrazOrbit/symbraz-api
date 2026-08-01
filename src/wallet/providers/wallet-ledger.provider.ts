@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { WalletCoreProvider } from './wallet-core.provider';
@@ -175,7 +179,10 @@ export class WalletLedgerProvider {
         transaction.currency,
       );
 
-      balance.heldBalance = MoneyUtil.subtract(balance.heldBalance, transaction.amount);
+      balance.heldBalance = MoneyUtil.subtract(
+        balance.heldBalance,
+        transaction.amount,
+      );
 
       if (!succeeded) {
         // Funds return to spendable balance, the withdrawal never left.

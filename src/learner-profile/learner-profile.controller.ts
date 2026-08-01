@@ -1,5 +1,19 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { LearnerProfileService } from './learner-profile.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -14,8 +28,9 @@ export class LearnerProfileController {
 
   @Post('me')
   @ApiOperation({
-    summary: 'Create (or fetch) the current user\'s learner profile',
-    description: 'Also grants the LEARNER role on the account if not already present.',
+    summary: "Create (or fetch) the current user's learner profile",
+    description:
+      'Also grants the LEARNER role on the account if not already present.',
   })
   @ApiOkResponse({ type: LearnerProfile })
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
@@ -23,16 +38,19 @@ export class LearnerProfileController {
   }
 
   @Get('me')
-  @ApiOperation({ summary: 'Get the current user\'s learner profile' })
+  @ApiOperation({ summary: "Get the current user's learner profile" })
   @ApiOkResponse({ type: LearnerProfile })
   getMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.learnerProfileService.getByUserId(user.id);
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Update the current user\'s learner profile' })
+  @ApiOperation({ summary: "Update the current user's learner profile" })
   @ApiOkResponse({ type: LearnerProfile })
-  updateMyProfile(@CurrentUser() user: ICurrentUser, @Body() dto: UpdateLearnerProfileDto) {
+  updateMyProfile(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: UpdateLearnerProfileDto,
+  ) {
     return this.learnerProfileService.updateMyProfile(user.id, dto);
   }
 

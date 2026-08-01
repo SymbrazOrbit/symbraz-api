@@ -9,9 +9,14 @@ export class InitiateDepositDto {
   @IsEnum(CurrencyCode)
   currency: CurrencyCode;
 
-  @ApiProperty({ example: '5000.00', description: 'Positive decimal string, max 2 decimal places' })
+  @ApiProperty({
+    example: '5000.00',
+    description: 'Positive decimal string, max 2 decimal places',
+  })
   @IsString()
-  @Matches(MONEY_PATTERN, { message: 'amount must be a positive decimal with up to 2 decimal places' })
+  @Matches(MONEY_PATTERN, {
+    message: 'amount must be a positive decimal with up to 2 decimal places',
+  })
   amount: string;
 
   @ApiProperty({ required: false })

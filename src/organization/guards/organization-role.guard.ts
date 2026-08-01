@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ORG_PERMISSIONS_KEY } from '../decorators/require-org-permission.decorator';
 import { OrganizationMemberProvider } from '../providers/organization-member.provider';
@@ -20,10 +25,9 @@ export class OrganizationRoleGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const requiredPermissions = this.reflector.getAllAndOverride<PermissionVerb[] | undefined>(
-      ORG_PERMISSIONS_KEY,
-      [context.getHandler(), context.getClass()],
-    );
+    const requiredPermissions = this.reflector.getAllAndOverride<
+      PermissionVerb[] | undefined
+    >(ORG_PERMISSIONS_KEY, [context.getHandler(), context.getClass()]);
 
     // No decorator applied at all: this guard should not restrict the route.
     if (requiredPermissions === undefined) {
@@ -38,10 +42,15 @@ export class OrganizationRoleGuard implements CanActivate {
       throw new ForbiddenException('Organization context or user missing');
     }
 
-    const membership = await this.memberProvider.findMembership(organizationId, user.id);
+    const membership = await this.memberProvider.findMembership(
+      organizationId,
+      user.id,
+    );
 
     if (!membership || membership.status !== OrganizationMemberStatus.ACTIVE) {
-      throw new ForbiddenException('You are not an active member of this organization');
+      throw new ForbiddenException(
+        'You are not an active member of this organization',
+      );
     }
 
     // Empty array: membership alone is enough, no specific verb required.
@@ -62,7 +71,9 @@ export class OrganizationRoleGuard implements CanActivate {
     );
 
     if (!hasAllRequiredPermissions) {
-      throw new ForbiddenException('You do not have permission to perform this action');
+      throw new ForbiddenException(
+        'You do not have permission to perform this action',
+      );
     }
 
     return true;

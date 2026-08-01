@@ -44,11 +44,17 @@ export class TutorProfileService {
     return this.coreProvider.findByIdWithRelations(id);
   }
 
-  async updateMyProfile(userId: string, dto: UpdateTutorProfileDto): Promise<TutorProfile> {
+  async updateMyProfile(
+    userId: string,
+    dto: UpdateTutorProfileDto,
+  ): Promise<TutorProfile> {
     return this.coreProvider.update(userId, dto);
   }
 
-  async addEducation(userId: string, dto: CreateEducationDto): Promise<TutorEducation> {
+  async addEducation(
+    userId: string,
+    dto: CreateEducationDto,
+  ): Promise<TutorEducation> {
     const profile = await this.coreProvider.getOrCreateForUser(userId);
     return this.educationProvider.create(profile.id, dto);
   }

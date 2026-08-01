@@ -14,7 +14,12 @@ import { UserModule } from '../user/user.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Wallet, WalletBalance, WalletTransaction, EscrowHold]),
+    TypeOrmModule.forFeature([
+      Wallet,
+      WalletBalance,
+      WalletTransaction,
+      EscrowHold,
+    ]),
     UserModule,
   ],
   controllers: [WalletController],

@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { WalletCoreProvider } from './wallet-core.provider';
@@ -41,7 +45,9 @@ export class EscrowProvider {
     }
 
     if (params.commissionPercent < 0 || params.commissionPercent > 100) {
-      throw new BadRequestException('Commission percent must be between 0 and 100');
+      throw new BadRequestException(
+        'Commission percent must be between 0 and 100',
+      );
     }
 
     return this.dataSource.transaction(async (manager) => {
@@ -59,14 +65,22 @@ export class EscrowProvider {
         params.currency,
       );
 
-      if (!MoneyUtil.isGreaterThanOrEqual(payerBalance.balance, params.amount)) {
+      if (
+        !MoneyUtil.isGreaterThanOrEqual(payerBalance.balance, params.amount)
+      ) {
         throw new BadRequestException('Insufficient balance to fund escrow');
       }
 
-      payerBalance.balance = MoneyUtil.subtract(payerBalance.balance, params.amount);
+      payerBalance.balance = MoneyUtil.subtract(
+        payerBalance.balance,
+        params.amount,
+      );
       await manager.save(payerBalance);
 
-      const commissionAmount = MoneyUtil.percentageOf(params.amount, params.commissionPercent);
+      const commissionAmount = MoneyUtil.percentageOf(
+        params.amount,
+        params.commissionPercent,
+      );
 
       const hold = await manager.save(
         manager.create(EscrowHold, {
@@ -105,14 +119,18 @@ export class EscrowProvider {
     trigger: EscrowReleaseTrigger,
   ): Promise<EscrowHold> {
     return this.dataSource.transaction(async (manager) => {
-      const hold = await manager.findOne(EscrowHold, { where: { id: escrowHoldId } });
+      const hold = await manager.findOne(EscrowHold, {
+        where: { id: escrowHoldId },
+      });
 
       if (!hold) {
         throw new NotFoundException('Escrow hold not found');
       }
 
       if (hold.status !== EscrowStatus.HELD) {
-        throw new BadRequestException('Escrow hold is not in a releasable state');
+        throw new BadRequestException(
+          'Escrow hold is not in a releasable state',
+        );
       }
 
       const payeeBalance = await this.coreProvider.getOrCreateBalanceLocked(
@@ -151,14 +169,21 @@ export class EscrowProvider {
 
   async refund(escrowHoldId: string, reason?: string): Promise<EscrowHold> {
     return this.dataSource.transaction(async (manager) => {
-      const hold = await manager.findOne(EscrowHold, { where: { id: escrowHoldId } });
+      const hold = await manager.findOne(EscrowHold, {
+        where: { id: escrowHoldId },
+      });
 
       if (!hold) {
         throw new NotFoundException('Escrow hold not found');
       }
 
-      if (hold.status !== EscrowStatus.HELD && hold.status !== EscrowStatus.DISPUTED) {
-        throw new BadRequestException('Escrow hold is not in a refundable state');
+      if (
+        hold.status !== EscrowStatus.HELD &&
+        hold.status !== EscrowStatus.DISPUTED
+      ) {
+        throw new BadRequestException(
+          'Escrow hold is not in a refundable state',
+        );
       }
 
       const payerBalance = await this.coreProvider.getOrCreateBalanceLocked(
@@ -193,7 +218,10 @@ export class EscrowProvider {
     });
   }
 
-  async markDisputed(escrowHoldId: string, reason: string): Promise<EscrowHold> {
+  async markDisputed(
+    escrowHoldId: string,
+    reason: string,
+  ): Promise<EscrowHold> {
     const hold = await this.dataSource.getRepository(EscrowHold).findOne({
       where: { id: escrowHoldId },
     });
@@ -213,7 +241,9 @@ export class EscrowProvider {
   }
 
   async findById(id: string): Promise<EscrowHold> {
-    const hold = await this.dataSource.getRepository(EscrowHold).findOne({ where: { id } });
+    const hold = await this.dataSource
+      .getRepository(EscrowHold)
+      .findOne({ where: { id } });
 
     if (!hold) {
       throw new NotFoundException('Escrow hold not found');

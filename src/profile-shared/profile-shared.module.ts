@@ -8,9 +8,15 @@ import { VerificationBadgeProvider } from './providers/verification-badge.provid
 import { ProfileVisibilityProvider } from './providers/profile-visibility.provider';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([VerificationBadge, ProfileVisibilitySetting])],
+  imports: [
+    TypeOrmModule.forFeature([VerificationBadge, ProfileVisibilitySetting]),
+  ],
   controllers: [ProfileSharedController],
-  providers: [ProfileSharedService, VerificationBadgeProvider, ProfileVisibilityProvider],
+  providers: [
+    ProfileSharedService,
+    VerificationBadgeProvider,
+    ProfileVisibilityProvider,
+  ],
   exports: [ProfileSharedService],
 })
 export class ProfileSharedModule {}

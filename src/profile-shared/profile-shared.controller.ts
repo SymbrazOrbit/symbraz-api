@@ -1,5 +1,10 @@
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ProfileSharedService } from './profile-shared.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -14,7 +19,9 @@ export class ProfileSharedController {
   constructor(private readonly profileSharedService: ProfileSharedService) {}
 
   @Get('badges/me')
-  @ApiOperation({ summary: 'List active verification badges for the current user' })
+  @ApiOperation({
+    summary: 'List active verification badges for the current user',
+  })
   @ApiOkResponse({ type: VerificationBadge, isArray: true })
   listMyBadges(@CurrentUser() user: ICurrentUser) {
     return this.profileSharedService.listBadges(user.id);
@@ -28,14 +35,18 @@ export class ProfileSharedController {
   }
 
   @Get('visibility/me')
-  @ApiOperation({ summary: 'Get the current user\'s privacy/visibility settings' })
+  @ApiOperation({
+    summary: "Get the current user's privacy/visibility settings",
+  })
   @ApiOkResponse({ type: ProfileVisibilitySetting })
   getMyVisibilitySettings(@CurrentUser() user: ICurrentUser) {
     return this.profileSharedService.getVisibilitySettings(user.id);
   }
 
   @Patch('visibility/me')
-  @ApiOperation({ summary: 'Update the current user\'s privacy/visibility settings' })
+  @ApiOperation({
+    summary: "Update the current user's privacy/visibility settings",
+  })
   @ApiOkResponse({ type: ProfileVisibilitySetting })
   updateMyVisibilitySettings(
     @CurrentUser() user: ICurrentUser,

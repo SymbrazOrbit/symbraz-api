@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { WalletCoreProvider } from './providers/wallet-core.provider';
 import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
-import { UserService } from '../user/user.service'
+import { UserService } from '../user/user.service';
 import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
@@ -49,7 +49,12 @@ export class WalletService {
     description?: string,
   ): Promise<WalletTransaction> {
     const wallet = await this.coreProvider.getOrCreateForUser(userId);
-    return this.ledgerProvider.initiateDeposit(wallet.id, currency, amount, description);
+    return this.ledgerProvider.initiateDeposit(
+      wallet.id,
+      currency,
+      amount,
+      description,
+    );
   }
 
   async confirmDeposit(
@@ -57,7 +62,11 @@ export class WalletService {
     succeeded: boolean,
     gatewayReference: string,
   ): Promise<WalletTransaction> {
-    return this.ledgerProvider.confirmDeposit(transactionId, succeeded, gatewayReference);
+    return this.ledgerProvider.confirmDeposit(
+      transactionId,
+      succeeded,
+      gatewayReference,
+    );
   }
 
   async requestWithdrawal(
@@ -67,7 +76,12 @@ export class WalletService {
     description?: string,
   ): Promise<WalletTransaction> {
     const wallet = await this.coreProvider.getOrCreateForUser(userId);
-    return this.ledgerProvider.requestWithdrawal(wallet.id, currency, amount, description);
+    return this.ledgerProvider.requestWithdrawal(
+      wallet.id,
+      currency,
+      amount,
+      description,
+    );
   }
 
   async confirmWithdrawal(
@@ -75,7 +89,11 @@ export class WalletService {
     succeeded: boolean,
     gatewayReference?: string,
   ): Promise<WalletTransaction> {
-    return this.ledgerProvider.confirmWithdrawal(transactionId, succeeded, gatewayReference);
+    return this.ledgerProvider.confirmWithdrawal(
+      transactionId,
+      succeeded,
+      gatewayReference,
+    );
   }
 
   async transfer(
@@ -88,7 +106,13 @@ export class WalletService {
     const fromWallet = await this.coreProvider.getOrCreateForUser(fromUserId);
     const toWallet = await this.coreProvider.getOrCreateForUser(toUserId);
 
-    return this.ledgerProvider.transfer(fromWallet.id, toWallet.id, currency, amount, description);
+    return this.ledgerProvider.transfer(
+      fromWallet.id,
+      toWallet.id,
+      currency,
+      amount,
+      description,
+    );
   }
 
   async createEscrowHold(params: {
@@ -101,8 +125,12 @@ export class WalletService {
     relatedEntityId: string;
     autoReleaseAt?: Date;
   }): Promise<EscrowHold> {
-    const payerWallet = await this.coreProvider.getOrCreateForUser(params.payerUserId);
-    const payeeWallet = await this.coreProvider.getOrCreateForUser(params.payeeUserId);
+    const payerWallet = await this.coreProvider.getOrCreateForUser(
+      params.payerUserId,
+    );
+    const payeeWallet = await this.coreProvider.getOrCreateForUser(
+      params.payeeUserId,
+    );
 
     return this.escrowProvider.createHold({
       payerWalletId: payerWallet.id,
@@ -116,7 +144,10 @@ export class WalletService {
     });
   }
 
-  async releaseEscrow(id: string, trigger: EscrowReleaseTrigger): Promise<EscrowHold> {
+  async releaseEscrow(
+    id: string,
+    trigger: EscrowReleaseTrigger,
+  ): Promise<EscrowHold> {
     return this.escrowProvider.release(id, trigger);
   }
 

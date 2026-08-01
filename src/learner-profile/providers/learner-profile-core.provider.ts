@@ -12,7 +12,9 @@ export class LearnerProfileCoreProvider {
   ) {}
 
   async getOrCreateForUser(userId: string): Promise<LearnerProfile> {
-    const existing = await this.profileRepository.findOne({ where: { userId } });
+    const existing = await this.profileRepository.findOne({
+      where: { userId },
+    });
 
     if (existing) {
       return existing;
@@ -23,7 +25,10 @@ export class LearnerProfileCoreProvider {
     return this.profileRepository.save(created);
   }
 
-  async update(userId: string, dto: UpdateLearnerProfileDto): Promise<LearnerProfile> {
+  async update(
+    userId: string,
+    dto: UpdateLearnerProfileDto,
+  ): Promise<LearnerProfile> {
     const profile = await this.getOrCreateForUser(userId);
 
     Object.assign(profile, dto);
@@ -31,7 +36,10 @@ export class LearnerProfileCoreProvider {
     return this.profileRepository.save(profile);
   }
 
-  async addSavedTutor(userId: string, tutorUserId: string): Promise<LearnerProfile> {
+  async addSavedTutor(
+    userId: string,
+    tutorUserId: string,
+  ): Promise<LearnerProfile> {
     const profile = await this.getOrCreateForUser(userId);
 
     if (!profile.savedTutorIds.includes(tutorUserId)) {
@@ -42,10 +50,15 @@ export class LearnerProfileCoreProvider {
     return profile;
   }
 
-  async removeSavedTutor(userId: string, tutorUserId: string): Promise<LearnerProfile> {
+  async removeSavedTutor(
+    userId: string,
+    tutorUserId: string,
+  ): Promise<LearnerProfile> {
     const profile = await this.getOrCreateForUser(userId);
 
-    profile.savedTutorIds = profile.savedTutorIds.filter((id) => id !== tutorUserId);
+    profile.savedTutorIds = profile.savedTutorIds.filter(
+      (id) => id !== tutorUserId,
+    );
 
     return this.profileRepository.save(profile);
   }

@@ -27,7 +27,13 @@ export class EscrowHold extends BaseEntity {
   @Column({ type: 'numeric', precision: 18, scale: 2 })
   amount: string;
 
-  @Column({ name: 'commission_amount', type: 'numeric', precision: 18, scale: 2, default: 0 })
+  @Column({
+    name: 'commission_amount',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
   commissionAmount: string;
 
   @Column({

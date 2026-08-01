@@ -53,21 +53,27 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const passwordMatches = await this.passwordProvider.compare(dto.password, user.passwordHash);
+    const passwordMatches = await this.passwordProvider.compare(
+      dto.password,
+      user.passwordHash,
+    );
 
     if (!passwordMatches) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
     if (BLOCKED_LOGIN_STATUSES.includes(user.status)) {
-      throw new UnauthorizedException('This account cannot sign in, contact support');
+      throw new UnauthorizedException(
+        'This account cannot sign in, contact support',
+      );
     }
 
     return this.issueTokens(user.id, user.email, user.roles);
   }
 
   async refresh(rawRefreshToken: string): Promise<IAuthTokens> {
-    const userId = await this.refreshTokenProvider.verifyAndConsume(rawRefreshToken);
+    const userId =
+      await this.refreshTokenProvider.verifyAndConsume(rawRefreshToken);
     const user = await this.userService.getById(userId);
 
     return this.issueTokens(user.id, user.email, user.roles);
@@ -82,7 +88,11 @@ export class AuthService {
     email: string,
     roles: User['roles'],
   ): Promise<IAuthTokens> {
-    const accessToken = this.jwtProvider.signAccessToken({ sub: userId, email, roles });
+    const accessToken = this.jwtProvider.signAccessToken({
+      sub: userId,
+      email,
+      roles,
+    });
     const refreshToken = await this.refreshTokenProvider.issue(userId);
 
     return { accessToken, refreshToken };

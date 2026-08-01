@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OrganizationVerification } from '../entities/organization-verification.entity';
@@ -45,7 +49,9 @@ export class OrganizationVerificationProvider {
       dto.status !== OrganizationVerificationStatus.VERIFIED &&
       dto.status !== OrganizationVerificationStatus.REJECTED
     ) {
-      throw new BadRequestException('Review status must be either verified or rejected');
+      throw new BadRequestException(
+        'Review status must be either verified or rejected',
+      );
     }
 
     const verification = await this.findById(verificationId);
@@ -61,7 +67,9 @@ export class OrganizationVerificationProvider {
     return this.verificationRepository.save(verification);
   }
 
-  async listByOrganization(organizationId: string): Promise<OrganizationVerification[]> {
+  async listByOrganization(
+    organizationId: string,
+  ): Promise<OrganizationVerification[]> {
     return this.verificationRepository.find({ where: { organizationId } });
   }
 
@@ -77,7 +85,9 @@ export class OrganizationVerificationProvider {
     return verification;
   }
 
-  async areAllRequiredDocumentsVerified(organizationId: string): Promise<boolean> {
+  async areAllRequiredDocumentsVerified(
+    organizationId: string,
+  ): Promise<boolean> {
     const verifications = await this.listByOrganization(organizationId);
 
     return REQUIRED_DOCUMENT_TYPES.every((type) => {

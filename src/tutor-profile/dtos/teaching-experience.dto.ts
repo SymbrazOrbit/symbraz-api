@@ -19,7 +19,11 @@ export class TeachingExperienceDto implements ITeachingExperience {
   @Min(0)
   learnerCount: number;
 
-  @ApiProperty({ type: [String], required: false, example: ['Helped 40 students pass WAEC Maths'] })
+  @ApiProperty({
+    type: [String],
+    required: false,
+    example: ['Helped 40 students pass WAEC Maths'],
+  })
   @IsArray()
   @IsString({ each: true })
   successStories: string[];

@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Wallet } from '../entities/wallet.entity';
@@ -27,7 +31,9 @@ export class WalletCoreProvider {
       return await this.walletRepository.save(wallet);
     } catch {
       // Race: another request created it between the check above and here.
-      const created = await this.walletRepository.findOne({ where: { userId } });
+      const created = await this.walletRepository.findOne({
+        where: { userId },
+      });
 
       if (!created) {
         throw new ConflictException('Failed to provision wallet');
@@ -48,7 +54,9 @@ export class WalletCoreProvider {
   }
 
   async listBalances(walletId: string): Promise<WalletBalance[]> {
-    return this.dataSource.getRepository(WalletBalance).find({ where: { walletId } });
+    return this.dataSource
+      .getRepository(WalletBalance)
+      .find({ where: { walletId } });
   }
 
   async listTransactions(
@@ -67,7 +75,9 @@ export class WalletCoreProvider {
       .where('transaction.wallet_id = :walletId', { walletId });
 
     if (filters.currency) {
-      query.andWhere('transaction.currency = :currency', { currency: filters.currency });
+      query.andWhere('transaction.currency = :currency', {
+        currency: filters.currency,
+      });
     }
 
     if (filters.type) {
@@ -75,15 +85,21 @@ export class WalletCoreProvider {
     }
 
     if (filters.status) {
-      query.andWhere('transaction.status = :status', { status: filters.status });
+      query.andWhere('transaction.status = :status', {
+        status: filters.status,
+      });
     }
 
     if (filters.fromDate) {
-      query.andWhere('transaction.created_at >= :fromDate', { fromDate: filters.fromDate });
+      query.andWhere('transaction.created_at >= :fromDate', {
+        fromDate: filters.fromDate,
+      });
     }
 
     if (filters.toDate) {
-      query.andWhere('transaction.created_at <= :toDate', { toDate: filters.toDate });
+      query.andWhere('transaction.created_at <= :toDate', {
+        toDate: filters.toDate,
+      });
     }
 
     return query.orderBy('transaction.created_at', 'DESC').getMany();

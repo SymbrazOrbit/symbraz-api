@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 const PASSWORD_POLICY = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{12,}$/;
 
@@ -14,7 +20,10 @@ export class RegisterDto {
   @MaxLength(60)
   lastName: string;
 
-  @ApiProperty({ example: 'Ada Obi', description: 'Shown publicly instead of first/last name' })
+  @ApiProperty({
+    example: 'Ada Obi',
+    description: 'Shown publicly instead of first/last name',
+  })
   @IsString()
   @MaxLength(60)
   displayName: string;
@@ -23,7 +32,10 @@ export class RegisterDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ example: '+2348012345678', description: 'E.164 format preferred' })
+  @ApiProperty({
+    example: '+2348012345678',
+    description: 'E.164 format preferred',
+  })
   @IsString()
   phone: string;
 

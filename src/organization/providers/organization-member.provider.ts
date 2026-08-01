@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { OrganizationMember } from '../entities/organization-member.entity';
@@ -39,7 +43,9 @@ export class OrganizationMemberProvider {
     });
 
     if (existing) {
-      throw new ConflictException('User is already a member or has a pending invite');
+      throw new ConflictException(
+        'User is already a member or has a pending invite',
+      );
     }
 
     const member = this.memberRepository.create({
@@ -54,11 +60,16 @@ export class OrganizationMemberProvider {
     return this.memberRepository.save(member);
   }
 
-  async acceptInvite(memberId: string, userId: string): Promise<OrganizationMember> {
+  async acceptInvite(
+    memberId: string,
+    userId: string,
+  ): Promise<OrganizationMember> {
     const member = await this.findById(memberId);
 
     if (member.userId !== userId) {
-      throw new ConflictException('This invite does not belong to the current user');
+      throw new ConflictException(
+        'This invite does not belong to the current user',
+      );
     }
 
     member.status = OrganizationMemberStatus.ACTIVE;
@@ -67,7 +78,10 @@ export class OrganizationMemberProvider {
     return this.memberRepository.save(member);
   }
 
-  async updateRole(memberId: string, dto: UpdateMemberRoleDto): Promise<OrganizationMember> {
+  async updateRole(
+    memberId: string,
+    dto: UpdateMemberRoleDto,
+  ): Promise<OrganizationMember> {
     const member = await this.findById(memberId);
 
     if (dto.role) {
@@ -89,7 +103,9 @@ export class OrganizationMemberProvider {
     return this.memberRepository.save(member);
   }
 
-  async listByOrganization(organizationId: string): Promise<OrganizationMember[]> {
+  async listByOrganization(
+    organizationId: string,
+  ): Promise<OrganizationMember[]> {
     return this.memberRepository.find({ where: { organizationId } });
   }
 
@@ -101,7 +117,9 @@ export class OrganizationMemberProvider {
   }
 
   async findById(memberId: string): Promise<OrganizationMember> {
-    const member = await this.memberRepository.findOne({ where: { id: memberId } });
+    const member = await this.memberRepository.findOne({
+      where: { id: memberId },
+    });
 
     if (!member) {
       throw new NotFoundException('Organization member not found');

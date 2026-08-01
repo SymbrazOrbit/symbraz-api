@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { EmployerProfile } from '../entities/employer-profile.entity';
@@ -13,7 +17,9 @@ export class EmployerProfileCoreProvider {
   ) {}
 
   async getOrCreateForUser(userId: string): Promise<EmployerProfile> {
-    const existing = await this.profileRepository.findOne({ where: { userId } });
+    const existing = await this.profileRepository.findOne({
+      where: { userId },
+    });
 
     if (existing) {
       return existing;
@@ -24,11 +30,20 @@ export class EmployerProfileCoreProvider {
     return this.profileRepository.save(created);
   }
 
-  async update(userId: string, dto: UpdateEmployerProfileDto): Promise<EmployerProfile> {
+  async update(
+    userId: string,
+    dto: UpdateEmployerProfileDto,
+  ): Promise<EmployerProfile> {
     const profile = await this.getOrCreateForUser(userId);
 
-    if (dto.accountType === AccountType.ORGANIZATION && !dto.organizationId && !profile.organizationId) {
-      throw new BadRequestException('organizationId is required for an organization account type');
+    if (
+      dto.accountType === AccountType.ORGANIZATION &&
+      !dto.organizationId &&
+      !profile.organizationId
+    ) {
+      throw new BadRequestException(
+        'organizationId is required for an organization account type',
+      );
     }
 
     Object.assign(profile, dto);

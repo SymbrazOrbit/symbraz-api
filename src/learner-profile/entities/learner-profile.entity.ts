@@ -11,7 +11,12 @@ export class LearnerProfile extends BaseEntity {
   @JoinColumn({ name: 'user_id' })
   user: User;
 
-  @Column({ type: 'text', array: true, name: 'learning_interests', default: [] })
+  @Column({
+    type: 'text',
+    array: true,
+    name: 'learning_interests',
+    default: [],
+  })
   learningInterests: string[];
 
   @Column({ type: 'text', name: 'learning_goals', nullable: true })
@@ -25,6 +30,11 @@ export class LearnerProfile extends BaseEntity {
   @Column({ type: 'uuid', array: true, name: 'community_ids', default: [] })
   communityIds: string[];
 
-  @Column({ type: 'uuid', array: true, name: 'completed_course_ids', default: [] })
+  @Column({
+    type: 'uuid',
+    array: true,
+    name: 'completed_course_ids',
+    default: [],
+  })
   completedCourseIds: string[];
 }

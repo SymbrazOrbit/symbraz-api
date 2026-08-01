@@ -21,7 +21,10 @@ export class OrganizationService {
     private readonly verificationProvider: OrganizationVerificationProvider,
   ) {}
 
-  async createOrganization(dto: CreateOrganizationDto, ownerId: string): Promise<Organization> {
+  async createOrganization(
+    dto: CreateOrganizationDto,
+    ownerId: string,
+  ): Promise<Organization> {
     const organization = await this.coreProvider.create(dto, ownerId);
 
     await this.memberProvider.createOwnerMembership(organization.id, ownerId);
@@ -37,7 +40,10 @@ export class OrganizationService {
     return this.coreProvider.findBySlug(slug);
   }
 
-  async updateOrganization(id: string, dto: UpdateOrganizationDto): Promise<Organization> {
+  async updateOrganization(
+    id: string,
+    dto: UpdateOrganizationDto,
+  ): Promise<Organization> {
     return this.coreProvider.update(id, dto);
   }
 
@@ -49,11 +55,17 @@ export class OrganizationService {
     return this.memberProvider.invite(organizationId, dto, invitedBy);
   }
 
-  async acceptInvite(memberId: string, userId: string): Promise<OrganizationMember> {
+  async acceptInvite(
+    memberId: string,
+    userId: string,
+  ): Promise<OrganizationMember> {
     return this.memberProvider.acceptInvite(memberId, userId);
   }
 
-  async updateMemberRole(memberId: string, dto: UpdateMemberRoleDto): Promise<OrganizationMember> {
+  async updateMemberRole(
+    memberId: string,
+    dto: UpdateMemberRoleDto,
+  ): Promise<OrganizationMember> {
     return this.memberProvider.updateRole(memberId, dto);
   }
 
@@ -77,12 +89,17 @@ export class OrganizationService {
     reviewerId: string,
     dto: ReviewVerificationDto,
   ): Promise<OrganizationVerification> {
-    const verification = await this.verificationProvider.review(verificationId, reviewerId, dto);
+    const verification = await this.verificationProvider.review(
+      verificationId,
+      reviewerId,
+      dto,
+    );
 
     if (dto.status === OrganizationVerificationStatus.VERIFIED) {
-      const allVerified = await this.verificationProvider.areAllRequiredDocumentsVerified(
-        verification.organizationId,
-      );
+      const allVerified =
+        await this.verificationProvider.areAllRequiredDocumentsVerified(
+          verification.organizationId,
+        );
 
       if (allVerified) {
         await this.coreProvider.markVerificationStatus(
@@ -102,7 +119,9 @@ export class OrganizationService {
     return verification;
   }
 
-  async listVerificationDocuments(organizationId: string): Promise<OrganizationVerification[]> {
+  async listVerificationDocuments(
+    organizationId: string,
+  ): Promise<OrganizationVerification[]> {
     return this.verificationProvider.listByOrganization(organizationId);
   }
 }

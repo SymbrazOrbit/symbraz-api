@@ -13,7 +13,10 @@ export class OrganizationCoreProvider {
     private readonly organizationRepository: Repository<Organization>,
   ) {}
 
-  async create(dto: CreateOrganizationDto, ownerId: string): Promise<Organization> {
+  async create(
+    dto: CreateOrganizationDto,
+    ownerId: string,
+  ): Promise<Organization> {
     const slug = await this.generateUniqueSlug(dto.name);
 
     const organization = this.organizationRepository.create({
@@ -26,7 +29,9 @@ export class OrganizationCoreProvider {
   }
 
   async findById(id: string): Promise<Organization> {
-    const organization = await this.organizationRepository.findOne({ where: { id } });
+    const organization = await this.organizationRepository.findOne({
+      where: { id },
+    });
 
     if (!organization) {
       throw new NotFoundException('Organization not found');
@@ -36,7 +41,9 @@ export class OrganizationCoreProvider {
   }
 
   async findBySlug(slug: string): Promise<Organization> {
-    const organization = await this.organizationRepository.findOne({ where: { slug } });
+    const organization = await this.organizationRepository.findOne({
+      where: { slug },
+    });
 
     if (!organization) {
       throw new NotFoundException('Organization not found');

@@ -72,6 +72,9 @@ export class Organization extends BaseEntity {
   @OneToMany(() => OrganizationMember, (member) => member.organization)
   members: OrganizationMember[];
 
-  @OneToMany(() => OrganizationVerification, (verification) => verification.organization)
+  @OneToMany(
+    () => OrganizationVerification,
+    (verification) => verification.organization,
+  )
   verifications: OrganizationVerification[];
 }

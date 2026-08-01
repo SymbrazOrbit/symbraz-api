@@ -13,11 +13,17 @@ export class ProfileSharedService {
     private readonly visibilityProvider: ProfileVisibilityProvider,
   ) {}
 
-  async awardBadge(userId: string, badgeType: VerificationBadgeType): Promise<VerificationBadge> {
+  async awardBadge(
+    userId: string,
+    badgeType: VerificationBadgeType,
+  ): Promise<VerificationBadge> {
     return this.badgeProvider.award(userId, badgeType);
   }
 
-  async revokeBadge(userId: string, badgeType: VerificationBadgeType): Promise<VerificationBadge> {
+  async revokeBadge(
+    userId: string,
+    badgeType: VerificationBadgeType,
+  ): Promise<VerificationBadge> {
     return this.badgeProvider.revoke(userId, badgeType);
   }
 
@@ -25,7 +31,9 @@ export class ProfileSharedService {
     return this.badgeProvider.listActiveForUser(userId);
   }
 
-  async getVisibilitySettings(userId: string): Promise<ProfileVisibilitySetting> {
+  async getVisibilitySettings(
+    userId: string,
+  ): Promise<ProfileVisibilitySetting> {
     return this.visibilityProvider.getOrCreateForUser(userId);
   }
 

@@ -7,7 +7,9 @@ export class TutorEducation extends BaseEntity {
   @Column({ name: 'tutor_profile_id' })
   tutorProfileId: string;
 
-  @ManyToOne(() => TutorProfile, (profile) => profile.education, { onDelete: 'CASCADE' })
+  @ManyToOne(() => TutorProfile, (profile) => profile.education, {
+    onDelete: 'CASCADE',
+  })
   @JoinColumn({ name: 'tutor_profile_id' })
   tutorProfile: TutorProfile;
 

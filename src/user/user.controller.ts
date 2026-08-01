@@ -3,7 +3,14 @@ import { UserService } from './user.service';
 import { UserResponseDto } from './dtos/user-response.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ErrorResponseDto } from 'src/common/dtos/error-response.dto';
 
 @ApiTags('Users')
@@ -13,9 +20,13 @@ export class UserController {
   constructor(private readonly userService: UserService) {}
 
   @Get('me')
-  @ApiOperation({ summary: 'Get the current authenticated user\'s full profile' })
+  @ApiOperation({
+    summary: "Get the current authenticated user's full profile",
+  })
   @ApiOkResponse({ type: UserResponseDto })
-  async getCurrentUser(@CurrentUser() currentUser: ICurrentUser): Promise<UserResponseDto> {
+  async getCurrentUser(
+    @CurrentUser() currentUser: ICurrentUser,
+  ): Promise<UserResponseDto> {
     const user = await this.userService.getById(currentUser.id);
 
     return UserResponseDto.fromEntity(user);
@@ -31,8 +42,14 @@ export class UserController {
   })
   @ApiParam({ name: 'id', description: 'User UUID' })
   @ApiOkResponse({ type: UserResponseDto })
-  @ApiResponse({ status: 404, description: 'User not found', type: ErrorResponseDto })
-  async getById(@Param('id', ParseUUIDPipe) id: string): Promise<UserResponseDto> {
+  @ApiResponse({
+    status: 404,
+    description: 'User not found',
+    type: ErrorResponseDto,
+  })
+  async getById(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UserResponseDto> {
     const user = await this.userService.getById(id);
 
     return UserResponseDto.fromEntity(user);

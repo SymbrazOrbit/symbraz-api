@@ -8,7 +8,12 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { TutorProfileService } from './tutor-profile.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -31,8 +36,9 @@ export class TutorProfileController {
 
   @Post('me')
   @ApiOperation({
-    summary: 'Create (or fetch) the current user\'s tutor profile',
-    description: 'Also grants the TUTOR role. Note: KYC gating ("mandatory before receiving payment, offering services, or appearing in search") is not enforced yet, no KYC module exists.',
+    summary: "Create (or fetch) the current user's tutor profile",
+    description:
+      'Also grants the TUTOR role. Note: KYC gating ("mandatory before receiving payment, offering services, or appearing in search") is not enforced yet, no KYC module exists.',
   })
   @ApiOkResponse({ type: TutorProfile })
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
@@ -40,14 +46,19 @@ export class TutorProfileController {
   }
 
   @Get('me')
-  @ApiOperation({ summary: 'Get the current user\'s tutor profile (top-level fields only)' })
+  @ApiOperation({
+    summary: "Get the current user's tutor profile (top-level fields only)",
+  })
   @ApiOkResponse({ type: TutorProfile })
   getMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.getByUserId(user.id);
   }
 
   @Get(':id/full')
-  @ApiOperation({ summary: 'Get a tutor profile by id, with education/certs/work/portfolio included' })
+  @ApiOperation({
+    summary:
+      'Get a tutor profile by id, with education/certs/work/portfolio included',
+  })
   @ApiOkResponse({ type: TutorProfile })
   getFullProfileById(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.getFullProfileById(id);
@@ -56,19 +67,25 @@ export class TutorProfileController {
   @Patch('me')
   @ApiOperation({ summary: 'Update top-level tutor profile fields' })
   @ApiOkResponse({ type: TutorProfile })
-  updateMyProfile(@CurrentUser() user: ICurrentUser, @Body() dto: UpdateTutorProfileDto) {
+  updateMyProfile(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: UpdateTutorProfileDto,
+  ) {
     return this.tutorProfileService.updateMyProfile(user.id, dto);
   }
 
   @Post('me/education')
   @ApiOperation({ summary: 'Add an education entry' })
   @ApiOkResponse({ type: TutorEducation })
-  addEducation(@CurrentUser() user: ICurrentUser, @Body() dto: CreateEducationDto) {
+  addEducation(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CreateEducationDto,
+  ) {
     return this.tutorProfileService.addEducation(user.id, dto);
   }
 
   @Get('me/education')
-  @ApiOperation({ summary: 'List the current user\'s education entries' })
+  @ApiOperation({ summary: "List the current user's education entries" })
   @ApiOkResponse({ type: TutorEducation, isArray: true })
   listMyEducation(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyEducation(user.id);
@@ -77,7 +94,8 @@ export class TutorProfileController {
   @Delete('education/:id')
   @ApiOperation({
     summary: 'Remove an education entry',
-    description: 'No ownership check yet, any authenticated user can remove any entry by id.',
+    description:
+      'No ownership check yet, any authenticated user can remove any entry by id.',
   })
   removeEducation(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.removeEducation(id);
@@ -86,12 +104,15 @@ export class TutorProfileController {
   @Post('me/certifications')
   @ApiOperation({ summary: 'Add a certification entry' })
   @ApiOkResponse({ type: TutorCertification })
-  addCertification(@CurrentUser() user: ICurrentUser, @Body() dto: CreateCertificationDto) {
+  addCertification(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CreateCertificationDto,
+  ) {
     return this.tutorProfileService.addCertification(user.id, dto);
   }
 
   @Get('me/certifications')
-  @ApiOperation({ summary: 'List the current user\'s certification entries' })
+  @ApiOperation({ summary: "List the current user's certification entries" })
   @ApiOkResponse({ type: TutorCertification, isArray: true })
   listMyCertifications(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyCertifications(user.id);
@@ -100,7 +121,8 @@ export class TutorProfileController {
   @Delete('certifications/:id')
   @ApiOperation({
     summary: 'Remove a certification entry',
-    description: 'No ownership check yet, any authenticated user can remove any entry by id.',
+    description:
+      'No ownership check yet, any authenticated user can remove any entry by id.',
   })
   removeCertification(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.removeCertification(id);
@@ -109,12 +131,15 @@ export class TutorProfileController {
   @Post('me/work-experience')
   @ApiOperation({ summary: 'Add a work experience entry' })
   @ApiOkResponse({ type: TutorWorkExperience })
-  addWorkExperience(@CurrentUser() user: ICurrentUser, @Body() dto: CreateWorkExperienceDto) {
+  addWorkExperience(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CreateWorkExperienceDto,
+  ) {
     return this.tutorProfileService.addWorkExperience(user.id, dto);
   }
 
   @Get('me/work-experience')
-  @ApiOperation({ summary: 'List the current user\'s work experience entries' })
+  @ApiOperation({ summary: "List the current user's work experience entries" })
   @ApiOkResponse({ type: TutorWorkExperience, isArray: true })
   listMyWorkExperience(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyWorkExperience(user.id);
@@ -123,7 +148,8 @@ export class TutorProfileController {
   @Delete('work-experience/:id')
   @ApiOperation({
     summary: 'Remove a work experience entry',
-    description: 'No ownership check yet, any authenticated user can remove any entry by id.',
+    description:
+      'No ownership check yet, any authenticated user can remove any entry by id.',
   })
   removeWorkExperience(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.removeWorkExperience(id);
@@ -132,12 +158,15 @@ export class TutorProfileController {
   @Post('me/portfolio')
   @ApiOperation({ summary: 'Add a portfolio item' })
   @ApiOkResponse({ type: TutorPortfolioItem })
-  addPortfolioItem(@CurrentUser() user: ICurrentUser, @Body() dto: CreatePortfolioItemDto) {
+  addPortfolioItem(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CreatePortfolioItemDto,
+  ) {
     return this.tutorProfileService.addPortfolioItem(user.id, dto);
   }
 
   @Get('me/portfolio')
-  @ApiOperation({ summary: 'List the current user\'s portfolio items' })
+  @ApiOperation({ summary: "List the current user's portfolio items" })
   @ApiOkResponse({ type: TutorPortfolioItem, isArray: true })
   listMyPortfolioItems(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyPortfolioItems(user.id);
@@ -146,7 +175,8 @@ export class TutorProfileController {
   @Delete('portfolio/:id')
   @ApiOperation({
     summary: 'Remove a portfolio item',
-    description: 'No ownership check yet, any authenticated user can remove any entry by id.',
+    description:
+      'No ownership check yet, any authenticated user can remove any entry by id.',
   })
   removePortfolioItem(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.removePortfolioItem(id);

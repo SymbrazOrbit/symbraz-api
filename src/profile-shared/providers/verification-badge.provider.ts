@@ -11,8 +11,13 @@ export class VerificationBadgeProvider {
     private readonly badgeRepository: Repository<VerificationBadge>,
   ) {}
 
-  async award(userId: string, badgeType: VerificationBadgeType): Promise<VerificationBadge> {
-    const existing = await this.badgeRepository.findOne({ where: { userId, badgeType } });
+  async award(
+    userId: string,
+    badgeType: VerificationBadgeType,
+  ): Promise<VerificationBadge> {
+    const existing = await this.badgeRepository.findOne({
+      where: { userId, badgeType },
+    });
 
     if (existing && !existing.revokedAt) {
       throw new ConflictException('User already holds this badge');
@@ -33,8 +38,13 @@ export class VerificationBadgeProvider {
     return this.badgeRepository.save(badge);
   }
 
-  async revoke(userId: string, badgeType: VerificationBadgeType): Promise<VerificationBadge> {
-    const badge = await this.badgeRepository.findOne({ where: { userId, badgeType } });
+  async revoke(
+    userId: string,
+    badgeType: VerificationBadgeType,
+  ): Promise<VerificationBadge> {
+    const badge = await this.badgeRepository.findOne({
+      where: { userId, badgeType },
+    });
 
     if (!badge || badge.revokedAt) {
       throw new ConflictException('User does not hold this badge');

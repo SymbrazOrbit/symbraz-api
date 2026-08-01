@@ -12,7 +12,9 @@ export class TutorProfileCoreProvider {
   ) {}
 
   async getOrCreateForUser(userId: string): Promise<TutorProfile> {
-    const existing = await this.profileRepository.findOne({ where: { userId } });
+    const existing = await this.profileRepository.findOne({
+      where: { userId },
+    });
 
     if (existing) {
       return existing;
@@ -23,7 +25,10 @@ export class TutorProfileCoreProvider {
     return this.profileRepository.save(created);
   }
 
-  async update(userId: string, dto: UpdateTutorProfileDto): Promise<TutorProfile> {
+  async update(
+    userId: string,
+    dto: UpdateTutorProfileDto,
+  ): Promise<TutorProfile> {
     const profile = await this.getOrCreateForUser(userId);
 
     Object.assign(profile, dto);
@@ -44,7 +49,12 @@ export class TutorProfileCoreProvider {
   async findByIdWithRelations(id: string): Promise<TutorProfile> {
     const profile = await this.profileRepository.findOne({
       where: { id },
-      relations: ['education', 'certifications', 'workExperience', 'portfolioItems'],
+      relations: [
+        'education',
+        'certifications',
+        'workExperience',
+        'portfolioItems',
+      ],
     });
 
     if (!profile) {

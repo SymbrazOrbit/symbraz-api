@@ -5,7 +5,8 @@ import { OrganizationVerificationStatus } from '../enums/organization-verificati
 export class ReviewVerificationDto {
   @ApiProperty({
     enum: OrganizationVerificationStatus,
-    description: 'Only "verified" or "rejected" are accepted, other values return 400',
+    description:
+      'Only "verified" or "rejected" are accepted, other values return 400',
   })
   @IsEnum(OrganizationVerificationStatus)
   status: OrganizationVerificationStatus;

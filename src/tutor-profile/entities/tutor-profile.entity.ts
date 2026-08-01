@@ -46,10 +46,16 @@ export class TutorProfile extends BaseEntity {
   @OneToMany(() => TutorEducation, (education) => education.tutorProfile)
   education: TutorEducation[];
 
-  @OneToMany(() => TutorCertification, (certification) => certification.tutorProfile)
+  @OneToMany(
+    () => TutorCertification,
+    (certification) => certification.tutorProfile,
+  )
   certifications: TutorCertification[];
 
-  @OneToMany(() => TutorWorkExperience, (workExperience) => workExperience.tutorProfile)
+  @OneToMany(
+    () => TutorWorkExperience,
+    (workExperience) => workExperience.tutorProfile,
+  )
   workExperience: TutorWorkExperience[];
 
   @OneToMany(() => TutorPortfolioItem, (item) => item.tutorProfile)

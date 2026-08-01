@@ -11,8 +11,14 @@ export class TutorCertificationProvider {
     private readonly certificationRepository: Repository<TutorCertification>,
   ) {}
 
-  async create(tutorProfileId: string, dto: CreateCertificationDto): Promise<TutorCertification> {
-    const entry = this.certificationRepository.create({ tutorProfileId, ...dto });
+  async create(
+    tutorProfileId: string,
+    dto: CreateCertificationDto,
+  ): Promise<TutorCertification> {
+    const entry = this.certificationRepository.create({
+      tutorProfileId,
+      ...dto,
+    });
 
     return this.certificationRepository.save(entry);
   }

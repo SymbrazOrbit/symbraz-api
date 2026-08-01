@@ -15,7 +15,10 @@ export class TutorWorkExperienceProvider {
     tutorProfileId: string,
     dto: CreateWorkExperienceDto,
   ): Promise<TutorWorkExperience> {
-    const entry = this.workExperienceRepository.create({ tutorProfileId, ...dto });
+    const entry = this.workExperienceRepository.create({
+      tutorProfileId,
+      ...dto,
+    });
 
     return this.workExperienceRepository.save(entry);
   }
@@ -25,7 +28,9 @@ export class TutorWorkExperienceProvider {
   }
 
   async remove(id: string): Promise<void> {
-    const entry = await this.workExperienceRepository.findOne({ where: { id } });
+    const entry = await this.workExperienceRepository.findOne({
+      where: { id },
+    });
 
     if (!entry) {
       throw new NotFoundException('Work experience entry not found');

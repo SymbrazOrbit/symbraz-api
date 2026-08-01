@@ -2,7 +2,9 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsString } from 'class-validator';
 
 export class ConfirmDepositDto {
-  @ApiProperty({ description: 'true if the gateway confirmed payment, false if it failed' })
+  @ApiProperty({
+    description: 'true if the gateway confirmed payment, false if it failed',
+  })
   @IsBoolean()
   succeeded: boolean;
 

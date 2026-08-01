@@ -12,7 +12,9 @@ export class ProfileVisibilityProvider {
   ) {}
 
   async getOrCreateForUser(userId: string): Promise<ProfileVisibilitySetting> {
-    const existing = await this.settingRepository.findOne({ where: { userId } });
+    const existing = await this.settingRepository.findOne({
+      where: { userId },
+    });
 
     if (existing) {
       return existing;

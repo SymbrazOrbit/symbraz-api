@@ -24,7 +24,10 @@ export class EmployerProfileService {
     return this.coreProvider.findByUserId(userId);
   }
 
-  async updateMyProfile(userId: string, dto: UpdateEmployerProfileDto): Promise<EmployerProfile> {
+  async updateMyProfile(
+    userId: string,
+    dto: UpdateEmployerProfileDto,
+  ): Promise<EmployerProfile> {
     return this.coreProvider.update(userId, dto);
   }
 }

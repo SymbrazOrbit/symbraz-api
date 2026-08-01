@@ -13,7 +13,9 @@ export class WalletTransaction extends BaseEntity {
   @Column({ name: 'wallet_id' })
   walletId: string;
 
-  @ManyToOne(() => Wallet, (wallet) => wallet.transactions, { onDelete: 'RESTRICT' })
+  @ManyToOne(() => Wallet, (wallet) => wallet.transactions, {
+    onDelete: 'RESTRICT',
+  })
   @JoinColumn({ name: 'wallet_id' })
   wallet: Wallet;
 

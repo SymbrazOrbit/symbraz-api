@@ -6,7 +6,8 @@ export class ErrorResponseDto {
 
   @ApiProperty({
     example: 'Validation failed',
-    description: 'A single message string, or an array of validation error messages',
+    description:
+      'A single message string, or an array of validation error messages',
   })
   message: string | string[];
 

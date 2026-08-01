@@ -35,7 +35,9 @@ export class RefreshTokenProvider {
   async verifyAndConsume(rawToken: string): Promise<string> {
     const tokenHash = this.hashToken(rawToken);
 
-    const record = await this.refreshTokenRepository.findOne({ where: { tokenHash } });
+    const record = await this.refreshTokenRepository.findOne({
+      where: { tokenHash },
+    });
 
     if (!record || record.revokedAt || record.expiresAt < new Date()) {
       throw new UnauthorizedException('Invalid or expired refresh token');
@@ -50,7 +52,10 @@ export class RefreshTokenProvider {
   async revoke(rawToken: string): Promise<void> {
     const tokenHash = this.hashToken(rawToken);
 
-    await this.refreshTokenRepository.update({ tokenHash }, { revokedAt: new Date() });
+    await this.refreshTokenRepository.update(
+      { tokenHash },
+      { revokedAt: new Date() },
+    );
   }
 
   private hashToken(rawToken: string): string {

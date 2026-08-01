@@ -19,6 +19,12 @@ export class WalletBalance extends BaseEntity {
   @Column({ type: 'numeric', precision: 18, scale: 2, default: 0 })
   balance: string;
 
-  @Column({ name: 'held_balance', type: 'numeric', precision: 18, scale: 2, default: 0 })
+  @Column({
+    name: 'held_balance',
+    type: 'numeric',
+    precision: 18,
+    scale: 2,
+    default: 0,
+  })
   heldBalance: string;
 }

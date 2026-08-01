@@ -24,15 +24,24 @@ export class LearnerProfileService {
     return this.coreProvider.findByUserId(userId);
   }
 
-  async updateMyProfile(userId: string, dto: UpdateLearnerProfileDto): Promise<LearnerProfile> {
+  async updateMyProfile(
+    userId: string,
+    dto: UpdateLearnerProfileDto,
+  ): Promise<LearnerProfile> {
     return this.coreProvider.update(userId, dto);
   }
 
-  async addSavedTutor(userId: string, tutorUserId: string): Promise<LearnerProfile> {
+  async addSavedTutor(
+    userId: string,
+    tutorUserId: string,
+  ): Promise<LearnerProfile> {
     return this.coreProvider.addSavedTutor(userId, tutorUserId);
   }
 
-  async removeSavedTutor(userId: string, tutorUserId: string): Promise<LearnerProfile> {
+  async removeSavedTutor(
+    userId: string,
+    tutorUserId: string,
+  ): Promise<LearnerProfile> {
     return this.coreProvider.removeSavedTutor(userId, tutorUserId);
   }
 }

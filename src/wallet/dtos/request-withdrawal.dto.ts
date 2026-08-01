@@ -11,7 +11,9 @@ export class RequestWithdrawalDto {
 
   @ApiProperty({ example: '2000.00' })
   @IsString()
-  @Matches(MONEY_PATTERN, { message: 'amount must be a positive decimal with up to 2 decimal places' })
+  @Matches(MONEY_PATTERN, {
+    message: 'amount must be a positive decimal with up to 2 decimal places',
+  })
   amount: string;
 
   @ApiProperty({ required: false })

@@ -11,7 +11,10 @@ export class TutorEducationProvider {
     private readonly educationRepository: Repository<TutorEducation>,
   ) {}
 
-  async create(tutorProfileId: string, dto: CreateEducationDto): Promise<TutorEducation> {
+  async create(
+    tutorProfileId: string,
+    dto: CreateEducationDto,
+  ): Promise<TutorEducation> {
     const entry = this.educationRepository.create({ tutorProfileId, ...dto });
 
     return this.educationRepository.save(entry);
