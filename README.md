@@ -82,7 +82,7 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 2.   Technical foundation, done alongside #1 (API gateway equivalent, core     DBschema, module structure)
 3.   Wallet core, just finished (Fiat ledger + escrow, crypto deferred)
 4.   Profile system ← next
-5.   Dashboard shell + navigation
+5.   Dashboard shell + navigation (frontend)
 6.   Learning Marketplace booking + escrow release
 7.   Communication core (messaging + video)
 8.   Talent Marketplace
