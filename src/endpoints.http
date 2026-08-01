@@ -211,3 +211,100 @@ Authorization: Bearer {{register.response.body.accessToken}}
   "status": "rejected",
   "rejectionReason": "Document image is not legible"
 }
+
+
+########################################
+# PROFILE - SHARED
+########################################
+
+### Get my visibility settings
+GET http://localhost:3000/profile/visibility/me
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Update visibility settings
+PATCH http://localhost:3000/profile/visibility/me
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "contactInfoVisibility": "connections_only"
+}
+
+### List my badges
+GET http://localhost:3000/profile/badges/me
+Authorization: Bearer {{register.response.body.accessToken}}
+
+
+########################################
+# LEARNER PROFILE
+########################################
+
+### Create/get my learner profile (grants LEARNER role)
+POST http://localhost:3000/learner-profiles/me
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Update learner profile
+PATCH http://localhost:3000/learner-profiles/me
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "learningInterests": ["Backend Development"],
+  "learningGoals": "Ship a production API in 6 months"
+}
+
+
+########################################
+# TUTOR PROFILE
+########################################
+
+### Create/get my tutor profile (grants TUTOR role)
+# @name createTutorProfile
+POST http://localhost:3000/tutor-profiles/me
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+### Update tutor profile
+PATCH http://localhost:3000/tutor-profiles/me
+Content-Type: application/json
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+{
+  "headline": "Backend & Systems Design Tutor",
+  "yearsExperience": 5,
+  "pricing": { "currency": "NGN", "hourlyRate": "15000.00" }
+}
+
+### Add education
+POST http://localhost:3000/tutor-profiles/me/education
+Content-Type: application/json
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+{
+  "degree": "B.Sc. Computer Science",
+  "institution": "University of Lagos",
+  "graduationDate": "2019-07-15"
+}
+
+### Get full tutor profile with relations
+GET http://localhost:3000/tutor-profiles/{{createTutorProfile.response.body.id}}/full
+Authorization: Bearer {{register.response.body.accessToken}}
+
+
+########################################
+# EMPLOYER PROFILE
+########################################
+
+### Create/get my employer profile (grants EMPLOYER role)
+POST http://localhost:3000/employer-profiles/me
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Update employer profile (organization-backed, no ownership check yet)
+PATCH http://localhost:3000/employer-profiles/me
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "accountType": "organization",
+  "organizationId": "{{createOrg.response.body.id}}",
+  "hiringInterests": ["AI Engineers"]
+}
