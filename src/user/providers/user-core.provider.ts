@@ -1,9 +1,14 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../user.entity';
 import { ICreateUserPayload } from '../interfaces/create-user-payload.interface';
 import { UserStatus } from '../../common/enums/user-status.enum';
+import { UserRole } from 'src/common/enums/user-role.enum';
 
 @Injectable()
 export class UserCoreProvider {
@@ -18,7 +23,9 @@ export class UserCoreProvider {
     });
 
     if (existing) {
-      throw new ConflictException('A user with this email or phone already exists');
+      throw new ConflictException(
+        'A user with this email or phone already exists',
+      );
     }
 
     const user = this.userRepository.create({
@@ -57,5 +64,16 @@ export class UserCoreProvider {
     user.status = status;
 
     return this.userRepository.save(user);
+  }
+
+  async addRole(id: string, role: UserRole): Promise<User> {
+    const user = await this.findById(id);
+
+    if (!user.roles.includes(role)) {
+      user.roles = [...user.roles, role];
+      await this.userRepository.save(user);
+    }
+
+    return user;
   }
 }

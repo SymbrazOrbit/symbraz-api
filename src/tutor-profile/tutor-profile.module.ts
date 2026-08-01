@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { TutorProfile } from './entities/tutor-profile.entity';
+import { TutorEducation } from './entities/tutor-education.entity';
+import { TutorCertification } from './entities/tutor-certification.entity';
+import { TutorWorkExperience } from './entities/tutor-work-experience.entity';
+import { TutorPortfolioItem } from './entities/tutor-portfolio-item.entity';
+import { TutorProfileService } from './tutor-profile.service';
+import { TutorProfileController } from './tutor-profile.controller';
+import { TutorProfileCoreProvider } from './providers/tutor-profile-core.provider';
+import { TutorEducationProvider } from './providers/tutor-education.provider';
+import { TutorCertificationProvider } from './providers/tutor-certification.provider';
+import { TutorWorkExperienceProvider } from './providers/tutor-work-experience.provider';
+import { TutorPortfolioProvider } from './providers/tutor-portfolio.provider';
+import { UserModule } from '../user/user.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([
+      TutorProfile,
+      TutorEducation,
+      TutorCertification,
+      TutorWorkExperience,
+      TutorPortfolioItem,
+    ]),
+    UserModule,
+  ],
+  controllers: [TutorProfileController],
+  providers: [
+    TutorProfileService,
+    TutorProfileCoreProvider,
+    TutorEducationProvider,
+    TutorCertificationProvider,
+    TutorWorkExperienceProvider,
+    TutorPortfolioProvider,
+  ],
+  exports: [TutorProfileService],
+})
+export class TutorProfileModule {}
