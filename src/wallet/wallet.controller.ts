@@ -7,11 +7,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WalletService } from './wallet.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -29,7 +25,10 @@ import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
 import { CurrencyCode } from './enums/currency-code.enum';
 import { EscrowHold } from './entities/escrow-hold.entity';
-import { ApiStandardArrayResponse, ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import {
+  ApiStandardArrayResponse,
+  ApiStandardResponse,
+} from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Wallet')
 @ApiBearerAuth('access-token')

@@ -1,0 +1,199 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
+import { LearningMarketplaceService } from './learning-marketplace.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
+import { UpdateServiceListingDto } from './dtos/update-service-listing.dto';
+import { CreateBookingDto } from './dtos/create-booking.dto';
+import { CancelBookingDto } from './dtos/cancel-booking.dto';
+import { DisputeBookingDto } from './dtos/dispute-booking.dto';
+import { ServiceListing } from './entities/service-listing.entity';
+import { Booking } from './entities/booking.entity';
+
+@ApiTags('Learning Marketplace')
+@ApiBearerAuth('access-token')
+@Controller()
+export class LearningMarketplaceController {
+  constructor(private readonly service: LearningMarketplaceService) {}
+
+  @Post('service-listings')
+  @ApiOperation({
+    summary: "Create a service listing under the caller's tutor profile",
+  })
+  @ApiOkResponse({ type: ServiceListing })
+  createListing(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CreateServiceListingDto,
+  ) {
+    return this.service.createListing(user.id, dto);
+  }
+
+  @Patch('service-listings/:id')
+  @ApiOperation({ summary: 'Update a service listing (owner only)' })
+  @ApiOkResponse({ type: ServiceListing })
+  updateListing(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: UpdateServiceListingDto,
+  ) {
+    return this.service.updateListing(id, user.id, dto);
+  }
+
+  @Patch('service-listings/:id/publish')
+  @ApiOperation({ summary: 'Publish a listing, making it bookable' })
+  @ApiOkResponse({ type: ServiceListing })
+  publishListing(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.publishListing(id, user.id);
+  }
+
+  @Patch('service-listings/:id/archive')
+  @ApiOperation({
+    summary: 'Archive a listing, removing it from search/booking',
+  })
+  @ApiOkResponse({ type: ServiceListing })
+  archiveListing(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.archiveListing(id, user.id);
+  }
+
+  @Get('service-listings/me')
+  @ApiOperation({
+    summary: "List the caller's own service listings, any status",
+  })
+  @ApiOkResponse({ type: ServiceListing, isArray: true })
+  listMyListings(@CurrentUser() user: ICurrentUser) {
+    return this.service.listMyListings(user.id);
+  }
+
+  @Get('service-listings/:id')
+  @ApiOperation({ summary: 'Get a service listing by id' })
+  @ApiOkResponse({ type: ServiceListing })
+  getListing(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.getListing(id);
+  }
+
+  @Get('service-listings')
+  @ApiOperation({ summary: 'Search published service listings' })
+  @ApiOkResponse({ type: ServiceListing, isArray: true })
+  search(
+    @Query('category') category?: string,
+    @Query('deliveryMode') deliveryMode?: string,
+  ) {
+    return this.service.searchListings({ category, deliveryMode });
+  }
+
+  @Post('bookings')
+  @ApiOperation({
+    summary: 'Book a published service listing',
+    description:
+      "Funds the escrow immediately from the learner's wallet balance, fails with insufficient balance if unfunded.",
+  })
+  @ApiOkResponse({ type: Booking })
+  createBooking(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CreateBookingDto,
+  ) {
+    return this.service.createBooking(user.id, dto);
+  }
+
+  @Patch('bookings/:id/accept')
+  @ApiOperation({ summary: 'Tutor accepts a pending booking' })
+  @ApiOkResponse({ type: Booking })
+  acceptBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.acceptBooking(id, user.id);
+  }
+
+  @Patch('bookings/:id/decline')
+  @ApiOperation({
+    summary:
+      'Tutor declines a pending booking, escrow is refunded to the learner',
+  })
+  @ApiOkResponse({ type: Booking })
+  declineBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CancelBookingDto,
+  ) {
+    return this.service.declineBooking(id, user.id, dto.reason);
+  }
+
+  @Patch('bookings/:id/cancel')
+  @ApiOperation({
+    summary: 'Cancel a pending or confirmed booking, escrow is refunded',
+    description:
+      'Cancellation policy fees (late-cancel / no-show) are not applied yet, refund is always full.',
+  })
+  @ApiOkResponse({ type: Booking })
+  cancelBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: CancelBookingDto,
+  ) {
+    return this.service.cancelBooking(id, user.id, dto.reason);
+  }
+
+  @Patch('bookings/:id/complete')
+  @ApiOperation({
+    summary:
+      'Mark a booking complete, releasing escrow to the tutor (minus commission)',
+    description:
+      'Either party can call this, first call wins. No session-workspace verification exists yet.',
+  })
+  @ApiOkResponse({ type: Booking })
+  completeBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.completeBooking(id, user.id);
+  }
+
+  @Patch('bookings/:id/dispute')
+  @ApiOperation({ summary: 'Dispute a booking, pausing escrow release/refund' })
+  @ApiOkResponse({ type: Booking })
+  disputeBooking(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: DisputeBookingDto,
+  ) {
+    return this.service.disputeBooking(id, user.id, dto.reason);
+  }
+
+  @Get('bookings/me')
+  @ApiOperation({
+    summary: 'List all bookings the caller is party to, as learner or tutor',
+  })
+  @ApiOkResponse({ type: Booking, isArray: true })
+  listMyBookings(@CurrentUser() user: ICurrentUser) {
+    return this.service.listMyBookings(user.id);
+  }
+
+  @Get('bookings/:id')
+  @ApiOperation({ summary: 'Get a booking by id' })
+  @ApiOkResponse({ type: Booking })
+  getBooking(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.getBooking(id);
+  }
+}

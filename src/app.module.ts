@@ -17,6 +17,7 @@ import { LearnerProfileModule } from './learner-profile/learner-profile.module';
 import { EmployerProfileModule } from './employer-profile/employer-profile.module';
 import { TutorProfileModule } from './tutor-profile/tutor-profile.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { LearningMarketplaceModule } from './learning-marketplace/learning-marketplace.module';
 
 @Module({
   imports: [
@@ -51,6 +52,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
     LearnerProfileModule,
     EmployerProfileModule,
     TutorProfileModule,
+    LearningMarketplaceModule,
   ],
   controllers: [AppController],
   providers: [

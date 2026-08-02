@@ -32,7 +32,10 @@ import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 import { Organization } from './entities/organization.entity';
 import { OrganizationMember } from './entities/organization-member.entity';
 import { OrganizationVerification } from './entities/organization-verification.entity';
-import { ApiStandardArrayResponse, ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import {
+  ApiStandardArrayResponse,
+  ApiStandardResponse,
+} from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Organizations')
 @ApiBearerAuth('access-token')

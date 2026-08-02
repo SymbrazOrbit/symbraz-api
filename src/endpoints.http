@@ -308,3 +308,85 @@ Authorization: Bearer {{register.response.body.accessToken}}
   "organizationId": "{{createOrg.response.body.id}}",
   "hiringInterests": ["AI Engineers"]
 }
+
+
+// How you actually fund wallet for testing
+### 1. Initiate a deposit
+# @name deposit
+POST {{baseUrl}}/wallet/me/deposits/initiate
+Content-Type: {{contentType}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "currency": "NGN",
+  "amount": "50000.00"
+}
+
+### 2. Confirm it (this is the step that actually credits the balance)
+POST {{baseUrl}}/wallet/deposits/{{deposit.response.body.id}}/confirm
+Content-Type: {{contentType}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "succeeded": true,
+  "gatewayReference": "test_ref_001"
+}
+
+
+########################################
+# LEARNING MARKETPLACE
+########################################
+# Test prerequisite: register's wallet needs a funded NGN balance before createBooking will succeed, run a deposit + confirm-deposit against register's wallet first (see the Wallet section of this file) or the booking call fails with "Insufficient balance to fund escrow."
+### Publish tutor's service listing
+# @name createListing
+POST {{baseUrl}}/service-listings
+Content-Type: {{contentType}}
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+{
+  "title": "1:1 Backend Development Tutoring",
+  "shortDescription": "Learn Node.js and NestJS from scratch",
+  "detailedDescription": "Weekly 1-on-1 sessions covering backend fundamentals.",
+  "category": "Software Development",
+  "pricingModel": "hourly",
+  "price": "15000.00",
+  "currency": "NGN",
+  "deliveryMode": "virtual",
+  "engagementType": "one_on_one_tutoring",
+  "timezone": "Africa/Lagos",
+  "minStudents": 1,
+  "maxStudents": 1
+}
+
+### Publish the listing
+PATCH {{baseUrl}}/service-listings/{{createListing.response.body.id}}/publish
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+### Search published listings
+GET {{baseUrl}}/service-listings?category=Software Development
+Authorization: Bearer {{register.response.body.accessToken}}
+
+### Book the listing (funds escrow from learner's wallet)
+# @name createBooking
+POST {{baseUrl}}/bookings
+Content-Type: {{contentType}}
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "serviceListingId": "{{createListing.response.body.id}}",
+  "bookingType": "scheduled",
+  "scheduledStartAt": "2026-08-10T09:00:00Z",
+  "scheduledEndAt": "2026-08-10T10:00:00Z"
+}
+
+### Tutor accepts
+PATCH {{baseUrl}}/bookings/{{createBooking.response.body.id}}/accept
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+### Mark complete (releases escrow to tutor minus commission)
+PATCH {{baseUrl}}/bookings/{{createBooking.response.body.id}}/complete
+Authorization: Bearer {{registerMember.response.body.accessToken}}
+
+### List my bookings
+GET {{baseUrl}}/bookings/me
+Authorization: Bearer {{register.response.body.accessToken}}
