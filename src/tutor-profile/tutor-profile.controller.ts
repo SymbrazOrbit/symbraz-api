@@ -22,7 +22,10 @@ import { TutorCertification } from './entities/tutor-certification.entity';
 import { TutorWorkExperience } from './entities/tutor-work-experience.entity';
 import { TutorPortfolioItem } from './entities/tutor-portfolio-item.entity';
 import { CreateCertificationDto } from './dtos/create-certification.dto';
-import { ApiStandardArrayResponse, ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import {
+  ApiStandardArrayResponse,
+  ApiStandardResponse,
+} from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Tutor Profile')
 @ApiBearerAuth('access-token')

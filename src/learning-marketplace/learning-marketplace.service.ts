@@ -1,0 +1,193 @@
+import { Injectable } from '@nestjs/common';
+import { ServiceListingProvider } from './providers/service-listing.provider';
+import { BookingLifecycleProvider } from './providers/booking-lifecycle.provider';
+import { TutorProfileService } from '../tutor-profile/tutor-profile.service';
+import { WalletService } from '../wallet/wallet.service';
+import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
+import { UpdateServiceListingDto } from './dtos/update-service-listing.dto';
+import { CreateBookingDto } from './dtos/create-booking.dto';
+import { ServiceListing } from './entities/service-listing.entity';
+import { Booking } from './entities/booking.entity';
+import { ServiceStatus } from './enums/service-status.enum';
+import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+
+// TODO: replace with Admin-configurable, per-category commission once the
+// Admin module exists (FRD section 6: "Configurable % by administrator, can
+// vary per service category").
+const DEFAULT_COMMISSION_PERCENT = 10;
+
+@Injectable()
+export class LearningMarketplaceService {
+  constructor(
+    private readonly listingProvider: ServiceListingProvider,
+    private readonly bookingProvider: BookingLifecycleProvider,
+    private readonly tutorProfileService: TutorProfileService,
+    private readonly walletService: WalletService,
+  ) {}
+
+  async createListing(
+    tutorUserId: string,
+    dto: CreateServiceListingDto,
+  ): Promise<ServiceListing> {
+    const tutorProfile =
+      await this.tutorProfileService.getByUserId(tutorUserId);
+    return this.listingProvider.create(tutorProfile.id, tutorUserId, dto);
+  }
+
+  async updateListing(
+    id: string,
+    tutorUserId: string,
+    dto: UpdateServiceListingDto,
+  ): Promise<ServiceListing> {
+    return this.listingProvider.update(id, tutorUserId, dto);
+  }
+
+  async publishListing(
+    id: string,
+    tutorUserId: string,
+  ): Promise<ServiceListing> {
+    return this.listingProvider.setStatus(
+      id,
+      tutorUserId,
+      ServiceStatus.PUBLISHED,
+    );
+  }
+
+  async archiveListing(
+    id: string,
+    tutorUserId: string,
+  ): Promise<ServiceListing> {
+    return this.listingProvider.setStatus(
+      id,
+      tutorUserId,
+      ServiceStatus.ARCHIVED,
+    );
+  }
+
+  async getListing(id: string): Promise<ServiceListing> {
+    return this.listingProvider.findById(id);
+  }
+
+  async listMyListings(tutorUserId: string): Promise<ServiceListing[]> {
+    return this.listingProvider.listByTutor(tutorUserId);
+  }
+
+  async searchListings(filters: {
+    category?: string;
+    deliveryMode?: string;
+  }): Promise<ServiceListing[]> {
+    return this.listingProvider.listPublished(filters);
+  }
+
+  /**
+   * Booking flow (FRD section 7): select service -> schedule -> funds held in
+   * escrow -> tutor accepts. Escrow is funded here, at creation, not on
+   * acceptance, matching the flow diagram's ordering.
+   */
+  async createBooking(
+    learnerUserId: string,
+    dto: CreateBookingDto,
+  ): Promise<Booking> {
+    const listing = await this.listingProvider.findPublishedById(
+      dto.serviceListingId,
+    );
+
+    const booking = await this.bookingProvider.create({
+      serviceListingId: listing.id,
+      learnerUserId,
+      tutorUserId: listing.tutorUserId,
+      bookingType: dto.bookingType,
+      scheduledStartAt: new Date(dto.scheduledStartAt),
+      scheduledEndAt: new Date(dto.scheduledEndAt),
+      timezone: listing.timezone,
+      price: listing.price,
+      currency: listing.currency,
+      commissionPercent: DEFAULT_COMMISSION_PERCENT.toString(),
+    });
+
+    const escrowHold = await this.walletService.createEscrowHold({
+      payerUserId: learnerUserId,
+      payeeUserId: listing.tutorUserId,
+      currency: listing.currency,
+      amount: listing.price,
+      commissionPercent: DEFAULT_COMMISSION_PERCENT,
+      relatedEntityType: 'booking',
+      relatedEntityId: booking.id,
+    });
+
+    return this.bookingProvider.attachEscrowHold(booking.id, escrowHold.id);
+  }
+
+  async acceptBooking(id: string, tutorUserId: string): Promise<Booking> {
+    return this.bookingProvider.accept(id, tutorUserId);
+  }
+
+  async declineBooking(
+    id: string,
+    tutorUserId: string,
+    reason?: string,
+  ): Promise<Booking> {
+    const booking = await this.bookingProvider.decline(id, tutorUserId, reason);
+
+    if (booking.escrowHoldId) {
+      await this.walletService.refundEscrow(
+        booking.escrowHoldId,
+        'Booking declined by tutor',
+      );
+    }
+
+    return booking;
+  }
+
+  async cancelBooking(
+    id: string,
+    userId: string,
+    reason?: string,
+  ): Promise<Booking> {
+    const booking = await this.bookingProvider.cancel(id, userId, reason);
+
+    if (booking.escrowHoldId) {
+      await this.walletService.refundEscrow(
+        booking.escrowHoldId,
+        reason ?? 'Booking cancelled',
+      );
+    }
+
+    return booking;
+  }
+
+  async completeBooking(id: string, userId: string): Promise<Booking> {
+    const booking = await this.bookingProvider.complete(id, userId);
+
+    if (booking.escrowHoldId) {
+      await this.walletService.releaseEscrow(
+        booking.escrowHoldId,
+        EscrowReleaseTrigger.SESSION_COMPLETED,
+      );
+    }
+
+    return booking;
+  }
+
+  async disputeBooking(
+    id: string,
+    userId: string,
+    reason: string,
+  ): Promise<Booking> {
+    const booking = await this.bookingProvider.dispute(id, userId);
+
+    if (booking.escrowHoldId) {
+      await this.walletService.disputeEscrow(booking.escrowHoldId, reason);
+    }
+
+    return booking;
+  }
+
+  async getBooking(id: string): Promise<Booking> {
+    return this.bookingProvider.findById(id);
+  }
+
+  async listMyBookings(userId: string): Promise<Booking[]> {
+    return this.bookingProvider.listForUser(userId);
+  }
+}

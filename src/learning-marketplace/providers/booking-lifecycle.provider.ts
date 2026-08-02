@@ -1,0 +1,155 @@
+import {
+  Injectable,
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Booking } from '../entities/booking.entity';
+import { BookingStatus } from '../enums/booking-status.enum';
+
+@Injectable()
+export class BookingLifecycleProvider {
+  constructor(
+    @InjectRepository(Booking)
+    private readonly bookingRepository: Repository<Booking>,
+  ) {}
+
+  async create(data: Partial<Booking>): Promise<Booking> {
+    const booking = this.bookingRepository.create(data);
+    return this.bookingRepository.save(booking);
+  }
+
+  async attachEscrowHold(
+    bookingId: string,
+    escrowHoldId: string,
+  ): Promise<Booking> {
+    const booking = await this.findById(bookingId);
+    booking.escrowHoldId = escrowHoldId;
+    return this.bookingRepository.save(booking);
+  }
+
+  async findById(id: string): Promise<Booking> {
+    const booking = await this.bookingRepository.findOne({ where: { id } });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return booking;
+  }
+
+  async accept(id: string, tutorUserId: string): Promise<Booking> {
+    const booking = await this.transition(id, tutorUserId, 'tutor', [
+      BookingStatus.PENDING_TUTOR_ACCEPTANCE,
+    ]);
+
+    booking.status = BookingStatus.CONFIRMED;
+    return this.bookingRepository.save(booking);
+  }
+
+  async decline(
+    id: string,
+    tutorUserId: string,
+    reason?: string,
+  ): Promise<Booking> {
+    const booking = await this.transition(id, tutorUserId, 'tutor', [
+      BookingStatus.PENDING_TUTOR_ACCEPTANCE,
+    ]);
+
+    booking.status = BookingStatus.DECLINED;
+    booking.cancellationReason = reason ?? null;
+    return this.bookingRepository.save(booking);
+  }
+
+  async cancel(id: string, userId: string, reason?: string): Promise<Booking> {
+    const booking = await this.findById(id);
+
+    if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
+      throw new ForbiddenException('You are not party to this booking');
+    }
+
+    if (
+      booking.status !== BookingStatus.PENDING_TUTOR_ACCEPTANCE &&
+      booking.status !== BookingStatus.CONFIRMED
+    ) {
+      throw new BadRequestException(
+        'Booking cannot be cancelled from its current status',
+      );
+    }
+
+    booking.status = BookingStatus.CANCELLED;
+    booking.cancellationReason = reason ?? null;
+    booking.cancelledAt = new Date();
+
+    return this.bookingRepository.save(booking);
+  }
+
+  async complete(id: string, userId: string): Promise<Booking> {
+    const booking = await this.findById(id);
+
+    if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
+      throw new ForbiddenException('You are not party to this booking');
+    }
+
+    if (
+      booking.status !== BookingStatus.CONFIRMED &&
+      booking.status !== BookingStatus.IN_PROGRESS
+    ) {
+      throw new BadRequestException('Booking is not in a completable state');
+    }
+
+    booking.status = BookingStatus.COMPLETED;
+    booking.completedAt = new Date();
+
+    return this.bookingRepository.save(booking);
+  }
+
+  async dispute(id: string, userId: string): Promise<Booking> {
+    const booking = await this.findById(id);
+
+    if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
+      throw new ForbiddenException('You are not party to this booking');
+    }
+
+    booking.status = BookingStatus.DISPUTED;
+    return this.bookingRepository.save(booking);
+  }
+
+  async listForUser(userId: string): Promise<Booking[]> {
+    return this.bookingRepository
+      .createQueryBuilder('booking')
+      .where(
+        'booking.learner_user_id = :userId OR booking.tutor_user_id = :userId',
+        { userId },
+      )
+      .getMany();
+  }
+
+  private async transition(
+    id: string,
+    userId: string,
+    requiredParty: 'tutor' | 'learner',
+    allowedStatuses: BookingStatus[],
+  ): Promise<Booking> {
+    const booking = await this.findById(id);
+
+    const partyId =
+      requiredParty === 'tutor' ? booking.tutorUserId : booking.learnerUserId;
+
+    if (partyId !== userId) {
+      throw new ForbiddenException(
+        `Only the ${requiredParty} on this booking can perform this action`,
+      );
+    }
+
+    if (!allowedStatuses.includes(booking.status)) {
+      throw new BadRequestException(
+        'Booking is not in a valid state for this action',
+      );
+    }
+
+    return booking;
+  }
+}

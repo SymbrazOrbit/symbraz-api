@@ -34,9 +34,10 @@ export interface ApiResponse<T> {
  *   an empty body would just produce a body where none should exist.
  */
 @Injectable()
-export class ResponseInterceptor<T>
-  implements NestInterceptor<T, ApiResponse<T> | T>
-{
+export class ResponseInterceptor<T> implements NestInterceptor<
+  T,
+  ApiResponse<T> | T
+> {
   intercept(
     context: ExecutionContext,
     next: CallHandler,

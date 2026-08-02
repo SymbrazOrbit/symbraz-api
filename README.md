@@ -73,6 +73,17 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 - Tutor `teachingExperience`/`consultingExperience`/`availability`/`pricing` are full-replace `jsonb` on PATCH, not merged.
 - Learner `savedTutorIds`/`communityIds`/`completedCourseIds` and escrow's `relatedEntityType/Id` are un-FK'd placeholders until those modules exist.
 
+## Learning Marketplace (Service Listings + Booking + Escrow)
+
+- Listings are owned via `tutorProfileId`/`tutorUserId`, both resolved server-side from the JWT, never client-supplied.
+- Booking creation funds escrow immediately (learner's wallet balance debited at booking time, not at acceptance).
+- `EscrowHold` gap update: `Booking.escrowHoldId` is now a real FK. `EscrowHold.relatedEntityType`/`relatedEntityId` stays loose (still no FK), since it must also serve future Talent Marketplace projects.
+- **Known gap**: commission is a hardcoded 10% (`DEFAULT_COMMISSION_PERCENT`), not admin-configurable, no Admin module yet.
+- **Known gap**: cancellation always fully refunds escrow, `ServiceListing.cancellationPolicy` (free-cancel window, late fee, no-show penalty) is stored but not applied.
+- **Known gap**: `completeBooking` can be called by either learner or tutor, first call wins, no session-workspace verification exists to confirm a session actually happened.
+- No role check on booking creation, any authenticated user can book, not just LEARNER-role holders.
+
+
 ## Known gaps / deferred (don't file these as bugs)
 
 - No migrations, `synchronize` only
@@ -92,10 +103,10 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 1.    Identity & Auth + basic security, done (email/password, JWT, refresh tokens; OAuth/SSO/2FA/phone-OTP still deferred)
 2.   Technical foundation, done alongside #1 (API gateway equivalent, core     DBschema, module structure)
 3.   Wallet core, just finished (Fiat ledger + escrow, crypto deferred)
-4.   Profile system ← next
+4.   Profile system 
 5.   Dashboard shell + navigation (frontend)
 6.   Learning Marketplace booking + escrow release
-7.   Communication core (messaging + video)
+7.   Communication core (messaging + video) ← next
 8.   Talent Marketplace
 9.   Admin/ops basics
 10.  Community Platform
