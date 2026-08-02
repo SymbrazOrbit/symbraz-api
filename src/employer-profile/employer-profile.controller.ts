@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -10,6 +9,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { UpdateEmployerProfileDto } from './dtos/update-employer-profile.dto';
 import { EmployerProfile } from './entities/employer-profile.entity';
+import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Employer Profile')
 @ApiBearerAuth('access-token')
@@ -25,14 +25,14 @@ export class EmployerProfileController {
     description:
       'Also grants the EMPLOYER role on the account if not already present.',
   })
-  @ApiOkResponse({ type: EmployerProfile })
+  @ApiStandardResponse(EmployerProfile, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.employerProfileService.createOrGetMyProfile(user.id);
   }
 
   @Get('me')
   @ApiOperation({ summary: "Get the current user's employer profile" })
-  @ApiOkResponse({ type: EmployerProfile })
+  @ApiStandardResponse(EmployerProfile)
   getMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.employerProfileService.getByUserId(user.id);
   }
@@ -43,7 +43,7 @@ export class EmployerProfileController {
     description:
       'No ownership/membership check on organizationId yet, see README.',
   })
-  @ApiOkResponse({ type: EmployerProfile })
+  @ApiStandardResponse(EmployerProfile)
   updateMyProfile(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: UpdateEmployerProfileDto,

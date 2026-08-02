@@ -14,11 +14,11 @@ POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
-  "firstName": "Ada",
-  "lastName": "Obi",
-  "displayName": "Ada Obi",
-  "email": "ada.obi@example.com",
-  "phone": "+2348012345678",
+  "firstName": "fatima",
+  "lastName": "Aminu",
+  "displayName": "Fatima",
+  "email": "fatimaaminu.obi@example.com",
+  "phone": "+23480123456789",
   "password": "Str0ng!PassNow",
   "country": "Nigeria",
   "state": "FCT",
@@ -52,13 +52,13 @@ POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-  "email": "ada.obi@example.com",
+  "email": "fatimaaminu.obi@example.com",
   "password": "Str0ng!PassNow"
 }
 
 ### Get current user (requires access token)
 GET http://localhost:3000/auth/me
-Authorization: Bearer {{register.response.body.accessToken}}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2Mi03YjNjLTRmMGItYjk2Yy01MjVkOGFiZmMwZjkiLCJlbWFpbCI6ImZhdGltYWFtaW51Lm9iaUBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg1NjUwNzgzLCJleHAiOjE3ODU3MDQ3ODN9.hF47nqgtUHneSTfYuzmY7KMzaUOghdfDhKKsoZEbwzk
 
 ### Refresh token (rotates: old refresh token becomes invalid after this call)
 # @name refreshed
@@ -89,7 +89,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ### Get registerMember's profile (id used later when inviting them to the org)
 # @name registerMemberProfile
 GET http://localhost:3000/users/me
-Authorization: Bearer {{registerMember.response.body.accessToken}}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2Mi03YjNjLTRmMGItYjk2Yy01MjVkOGFiZmMwZjkiLCJlbWFpbCI6ImZhdGltYWFtaW51Lm9iaUBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg1NjUxNDMwLCJleHAiOjE3ODU3MDU0MzB9.rUGXqASi8QL7APV3zwIPOI9K1UZKkB71ErOUbZ6cU4Y
 
 ### Get a user by id (any authenticated user, no ownership check yet)
 GET http://localhost:3000/users/{{registerMemberProfile.response.body.id}}

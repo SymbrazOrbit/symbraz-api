@@ -10,7 +10,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -19,6 +18,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { UpdateLearnerProfileDto } from './dtos/update-learner-profile.dto';
 import { LearnerProfile } from './entities/learner-profile.entity';
+import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Learner Profile')
 @ApiBearerAuth('access-token')
@@ -32,21 +32,21 @@ export class LearnerProfileController {
     description:
       'Also grants the LEARNER role on the account if not already present.',
   })
-  @ApiOkResponse({ type: LearnerProfile })
+  @ApiStandardResponse(LearnerProfile, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.learnerProfileService.createOrGetMyProfile(user.id);
   }
 
   @Get('me')
   @ApiOperation({ summary: "Get the current user's learner profile" })
-  @ApiOkResponse({ type: LearnerProfile })
+  @ApiStandardResponse(LearnerProfile)
   getMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.learnerProfileService.getByUserId(user.id);
   }
 
   @Patch('me')
   @ApiOperation({ summary: "Update the current user's learner profile" })
-  @ApiOkResponse({ type: LearnerProfile })
+  @ApiStandardResponse(LearnerProfile)
   updateMyProfile(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: UpdateLearnerProfileDto,
@@ -56,7 +56,7 @@ export class LearnerProfileController {
 
   @Post('me/saved-tutors/:tutorUserId')
   @ApiOperation({ summary: 'Save a tutor for quick access' })
-  @ApiOkResponse({ type: LearnerProfile })
+  @ApiStandardResponse(LearnerProfile, 201)
   addSavedTutor(
     @CurrentUser() user: ICurrentUser,
     @Param('tutorUserId', ParseUUIDPipe) tutorUserId: string,
@@ -66,7 +66,7 @@ export class LearnerProfileController {
 
   @Delete('me/saved-tutors/:tutorUserId')
   @ApiOperation({ summary: 'Remove a saved tutor' })
-  @ApiOkResponse({ type: LearnerProfile })
+  @ApiStandardResponse(LearnerProfile)
   removeSavedTutor(
     @CurrentUser() user: ICurrentUser,
     @Param('tutorUserId', ParseUUIDPipe) tutorUserId: string,

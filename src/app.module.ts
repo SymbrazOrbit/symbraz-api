@@ -9,13 +9,14 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { GatewayRoutingProvider } from './wallet/providers/gateway-routing.provider';
 import { WalletModule } from './wallet/wallet.module';
 import { ProfileSharedModule } from './profile-shared/profile-shared.module';
 import { LearnerProfileModule } from './learner-profile/learner-profile.module';
 import { EmployerProfileModule } from './employer-profile/employer-profile.module';
 import { TutorProfileModule } from './tutor-profile/tutor-profile.module';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 @Module({
   imports: [
@@ -57,6 +58,10 @@ import { TutorProfileModule } from './tutor-profile/tutor-profile.module';
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ResponseInterceptor,
     },
     GatewayRoutingProvider,
   ],

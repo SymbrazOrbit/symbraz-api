@@ -9,7 +9,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -30,6 +29,7 @@ import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
 import { CurrencyCode } from './enums/currency-code.enum';
 import { EscrowHold } from './entities/escrow-hold.entity';
+import { ApiStandardArrayResponse, ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Wallet')
 @ApiBearerAuth('access-token')
@@ -41,14 +41,14 @@ export class WalletController {
   @ApiOperation({
     summary: "Get (or auto-provision) the current user's wallet",
   })
-  @ApiOkResponse({ type: Wallet })
+  @ApiStandardResponse(Wallet)
   getMyWallet(@CurrentUser() user: ICurrentUser) {
     return this.walletService.getMyWallet(user.id);
   }
 
   @Get('me/balances')
   @ApiOperation({ summary: 'List balances per currency for the current user' })
-  @ApiOkResponse({ type: WalletBalance, isArray: true })
+  @ApiStandardArrayResponse(WalletBalance)
   getMyBalances(@CurrentUser() user: ICurrentUser) {
     return this.walletService.getMyBalances(user.id);
   }
@@ -57,7 +57,7 @@ export class WalletController {
   @ApiOperation({
     summary: "List the current user's transaction history, filterable",
   })
-  @ApiOkResponse({ type: WalletTransaction, isArray: true })
+  @ApiStandardArrayResponse(WalletTransaction, 201)
   getMyTransactions(
     @CurrentUser() user: ICurrentUser,
     @Query('currency') currency?: CurrencyCode,
@@ -81,7 +81,7 @@ export class WalletController {
     description:
       'Creates a PENDING transaction and resolves which gateway (Paystack/Stripe) would handle it. Does not credit the balance yet.',
   })
-  @ApiOkResponse({ type: WalletTransaction })
+  @ApiStandardResponse(WalletTransaction, 201)
   initiateDeposit(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: InitiateDepositDto,
@@ -100,7 +100,7 @@ export class WalletController {
     description:
       'TEMPORARY: this should be a verified gateway webhook handler, not a client-callable endpoint. No permission check applied yet, any authenticated user can currently confirm any deposit. Do not expose this in the frontend.',
   })
-  @ApiOkResponse({ type: WalletTransaction })
+  @ApiStandardResponse(WalletTransaction, 201)
   confirmDeposit(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
     @Body() dto: ConfirmDepositDto,
@@ -118,7 +118,7 @@ export class WalletController {
     description:
       'Debits balance immediately into a pending state, funds are not spendable again unless the withdrawal fails.',
   })
-  @ApiOkResponse({ type: WalletTransaction })
+  @ApiStandardResponse(WalletTransaction, 201)
   requestWithdrawal(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: RequestWithdrawalDto,
@@ -137,7 +137,7 @@ export class WalletController {
     description:
       'TEMPORARY: same caveat as deposit confirmation, belongs behind Finance Administrator access, not open as-is.',
   })
-  @ApiOkResponse({ type: WalletTransaction })
+  @ApiStandardResponse(WalletTransaction, 201)
   confirmWithdrawal(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
     @Body() dto: ConfirmWithdrawalDto,
@@ -153,6 +153,7 @@ export class WalletController {
   @ApiOperation({
     summary: 'Transfer funds internally to another user, same currency',
   })
+  // @ApiStandardResponse(TransferResultDto, 201)
   transfer(@CurrentUser() user: ICurrentUser, @Body() dto: TransferFundsDto) {
     return this.walletService.transfer(
       user.id,
@@ -169,7 +170,7 @@ export class WalletController {
     description:
       'In production this should be called by the Learning/Talent Marketplace services at booking/hiring time, not directly by an end-user client. Exposed here for testing until those modules exist.',
   })
-  @ApiOkResponse({ type: EscrowHold })
+  @ApiStandardResponse(EscrowHold, 201)
   createEscrowHold(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateEscrowHoldDto,
@@ -190,7 +191,7 @@ export class WalletController {
 
   @Get('escrow/:id')
   @ApiOperation({ summary: 'Get an escrow hold by id' })
-  @ApiOkResponse({ type: EscrowHold })
+  @ApiStandardResponse(EscrowHold)
   getEscrowHold(@Param('id', ParseUUIDPipe) id: string) {
     return this.walletService.getEscrowHold(id);
   }
@@ -201,7 +202,7 @@ export class WalletController {
     description:
       "No permission check yet, should eventually require the release trigger's corresponding actor (tutor marking session complete, employer confirming delivery, or an admin) rather than any authenticated user.",
   })
-  @ApiOkResponse({ type: EscrowHold })
+  @ApiStandardResponse(EscrowHold, 201)
   releaseEscrow(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReleaseEscrowDto,
@@ -211,7 +212,7 @@ export class WalletController {
 
   @Post('escrow/:id/refund')
   @ApiOperation({ summary: 'Refund an escrow hold back to the payer' })
-  @ApiOkResponse({ type: EscrowHold })
+  @ApiStandardResponse(EscrowHold, 201)
   refundEscrow(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RefundEscrowDto,
@@ -221,7 +222,7 @@ export class WalletController {
 
   @Post('escrow/:id/dispute')
   @ApiOperation({ summary: 'Mark an escrow hold as disputed, pausing release' })
-  @ApiOkResponse({ type: EscrowHold })
+  @ApiStandardResponse(EscrowHold, 201)
   disputeEscrow(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DisputeEscrowDto,

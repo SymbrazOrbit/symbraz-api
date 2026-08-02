@@ -14,7 +14,6 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -22,6 +21,7 @@ import {
 import { AuthTokensResponseDto } from './dtos/auth-tokens-response.dto';
 import { ErrorResponseDto } from 'src/common/dtos/error-response.dto';
 import { LoginDto } from './dtos/login.dto';
+import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -36,7 +36,7 @@ export class AuthController {
       'Creates a User with no roles assigned yet. Returns tokens immediately, no email ' +
       'verification step exists yet, the account can call authenticated endpoints right away.',
   })
-  @ApiOkResponse({ type: AuthTokensResponseDto })
+  @ApiStandardResponse(AuthTokensResponseDto, 201)
   @ApiResponse({
     status: 409,
     description: 'Email or phone already registered',
@@ -55,7 +55,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('login')
   @ApiOperation({ summary: 'Log in with email and password' })
-  @ApiOkResponse({ type: AuthTokensResponseDto })
+  @ApiStandardResponse(AuthTokensResponseDto)
   @ApiResponse({
     status: 401,
     description: 'Invalid credentials, or account cannot sign in',
@@ -74,7 +74,7 @@ export class AuthController {
       'The supplied refreshToken is single-use, it is revoked as soon as this call succeeds. ' +
       'The response contains a new refreshToken, discard the old one.',
   })
-  @ApiOkResponse({ type: AuthTokensResponseDto })
+  @ApiStandardResponse(AuthTokensResponseDto)
   @ApiResponse({
     status: 401,
     description: 'Refresh token invalid, expired, or already used',

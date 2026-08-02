@@ -5,13 +5,13 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from 'src/common/dtos/error-response.dto';
+import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Users')
 @ApiBearerAuth('access-token')
@@ -23,7 +23,7 @@ export class UserController {
   @ApiOperation({
     summary: "Get the current authenticated user's full profile",
   })
-  @ApiOkResponse({ type: UserResponseDto })
+  @ApiStandardResponse(UserResponseDto)
   async getCurrentUser(
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<UserResponseDto> {
@@ -41,7 +41,7 @@ export class UserController {
       'controls are implemented.',
   })
   @ApiParam({ name: 'id', description: 'User UUID' })
-  @ApiOkResponse({ type: UserResponseDto })
+  @ApiStandardResponse(UserResponseDto)
   @ApiResponse({
     status: 404,
     description: 'User not found',

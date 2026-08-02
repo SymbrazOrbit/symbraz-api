@@ -11,8 +11,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -34,6 +32,7 @@ import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 import { Organization } from './entities/organization.entity';
 import { OrganizationMember } from './entities/organization-member.entity';
 import { OrganizationVerification } from './entities/organization-verification.entity';
+import { ApiStandardArrayResponse, ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Organizations')
 @ApiBearerAuth('access-token')
@@ -47,7 +46,7 @@ export class OrganizationController {
     description:
       'Caller becomes the OWNER automatically. slug is server-generated from name.',
   })
-  @ApiCreatedResponse({ type: Organization })
+  @ApiStandardResponse(Organization, 201)
   create(
     @Body() dto: CreateOrganizationDto,
     @CurrentUser() user: ICurrentUser,
@@ -58,7 +57,7 @@ export class OrganizationController {
   @Get(':id')
   @ApiOperation({ summary: 'Get an organization by id' })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
-  @ApiOkResponse({ type: Organization })
+  @ApiStandardResponse(Organization)
   @ApiResponse({
     status: 404,
     description: 'Organization not found',
@@ -74,7 +73,7 @@ export class OrganizationController {
     name: 'slug',
     description: 'Server-generated slug, e.g. symbraz-labs',
   })
-  @ApiOkResponse({ type: Organization })
+  @ApiStandardResponse(Organization)
   @ApiResponse({
     status: 404,
     description: 'Organization not found',
@@ -93,7 +92,7 @@ export class OrganizationController {
       'Requires EDIT permission: OWNER/ADMIN members, or a MEMBER holding the EDIT verb.',
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
-  @ApiOkResponse({ type: Organization })
+  @ApiStandardResponse(Organization)
   @ApiResponse({
     status: 403,
     description: 'Not an active member, or missing EDIT permission',
@@ -115,7 +114,7 @@ export class OrganizationController {
       'Requires active membership in the org, no specific permission verb needed.',
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
-  @ApiOkResponse({ type: OrganizationMember, isArray: true })
+  @ApiStandardArrayResponse(OrganizationMember)
   @ApiResponse({
     status: 403,
     description: 'Not an active member of this organization',
@@ -134,7 +133,7 @@ export class OrganizationController {
       'Requires ASSIGN permission: OWNER/ADMIN members, or a MEMBER holding the ASSIGN verb.',
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
-  @ApiCreatedResponse({ type: OrganizationMember })
+  @ApiStandardResponse(OrganizationMember, 201)
   @ApiResponse({
     status: 409,
     description: 'User already a member or has a pending invite',
@@ -164,7 +163,7 @@ export class OrganizationController {
     name: 'memberId',
     description: 'OrganizationMember row UUID (from the invite response)',
   })
-  @ApiOkResponse({ type: OrganizationMember })
+  @ApiStandardResponse(OrganizationMember)
   @ApiResponse({
     status: 409,
     description: 'This invite does not belong to the current user',
@@ -186,7 +185,7 @@ export class OrganizationController {
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
   @ApiParam({ name: 'memberId', description: 'OrganizationMember row UUID' })
-  @ApiOkResponse({ type: OrganizationMember })
+  @ApiStandardResponse(OrganizationMember)
   updateMemberRole(
     @Param('memberId', ParseUUIDPipe) memberId: string,
     @Body() dto: UpdateMemberRoleDto,
@@ -204,7 +203,7 @@ export class OrganizationController {
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
   @ApiParam({ name: 'memberId', description: 'OrganizationMember row UUID' })
-  @ApiOkResponse({ type: OrganizationMember })
+  @ApiStandardResponse(OrganizationMember)
   removeMember(@Param('memberId', ParseUUIDPipe) memberId: string) {
     return this.organizationService.removeMember(memberId);
   }
@@ -218,7 +217,7 @@ export class OrganizationController {
       'Requires active membership in the org, no specific permission verb needed.',
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
-  @ApiOkResponse({ type: OrganizationVerification, isArray: true })
+  @ApiStandardArrayResponse(OrganizationVerification)
   listVerifications(@Param('id', ParseUUIDPipe) id: string) {
     return this.organizationService.listVerificationDocuments(id);
   }
@@ -232,7 +231,7 @@ export class OrganizationController {
       'Requires CREATE permission. One row per submission, resubmission after rejection creates a new row rather than overwriting.',
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
-  @ApiCreatedResponse({ type: OrganizationVerification })
+  @ApiStandardResponse(OrganizationVerification, 201)
   submitVerification(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SubmitVerificationDocumentDto,
@@ -254,7 +253,7 @@ export class OrganizationController {
     name: 'verificationId',
     description: 'OrganizationVerification row UUID',
   })
-  @ApiOkResponse({ type: OrganizationVerification })
+  @ApiStandardResponse(OrganizationVerification)
   @ApiResponse({
     status: 400,
     description: 'status must be "verified" or "rejected"',

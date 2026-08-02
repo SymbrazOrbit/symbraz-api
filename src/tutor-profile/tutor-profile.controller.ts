@@ -8,12 +8,7 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { TutorProfileService } from './tutor-profile.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -27,6 +22,7 @@ import { TutorCertification } from './entities/tutor-certification.entity';
 import { TutorWorkExperience } from './entities/tutor-work-experience.entity';
 import { TutorPortfolioItem } from './entities/tutor-portfolio-item.entity';
 import { CreateCertificationDto } from './dtos/create-certification.dto';
+import { ApiStandardArrayResponse, ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Tutor Profile')
 @ApiBearerAuth('access-token')
@@ -40,7 +36,7 @@ export class TutorProfileController {
     description:
       'Also grants the TUTOR role. Note: KYC gating ("mandatory before receiving payment, offering services, or appearing in search") is not enforced yet, no KYC module exists.',
   })
-  @ApiOkResponse({ type: TutorProfile })
+  @ApiStandardResponse(TutorProfile, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.createOrGetMyProfile(user.id);
   }
@@ -49,7 +45,7 @@ export class TutorProfileController {
   @ApiOperation({
     summary: "Get the current user's tutor profile (top-level fields only)",
   })
-  @ApiOkResponse({ type: TutorProfile })
+  @ApiStandardResponse(TutorProfile)
   getMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.getByUserId(user.id);
   }
@@ -59,14 +55,14 @@ export class TutorProfileController {
     summary:
       'Get a tutor profile by id, with education/certs/work/portfolio included',
   })
-  @ApiOkResponse({ type: TutorProfile })
+  @ApiStandardResponse(TutorProfile)
   getFullProfileById(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.getFullProfileById(id);
   }
 
   @Patch('me')
   @ApiOperation({ summary: 'Update top-level tutor profile fields' })
-  @ApiOkResponse({ type: TutorProfile })
+  @ApiStandardResponse(TutorProfile)
   updateMyProfile(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: UpdateTutorProfileDto,
@@ -76,7 +72,7 @@ export class TutorProfileController {
 
   @Post('me/education')
   @ApiOperation({ summary: 'Add an education entry' })
-  @ApiOkResponse({ type: TutorEducation })
+  @ApiStandardResponse(TutorEducation, 201)
   addEducation(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateEducationDto,
@@ -86,7 +82,7 @@ export class TutorProfileController {
 
   @Get('me/education')
   @ApiOperation({ summary: "List the current user's education entries" })
-  @ApiOkResponse({ type: TutorEducation, isArray: true })
+  @ApiStandardArrayResponse(TutorEducation)
   listMyEducation(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyEducation(user.id);
   }
@@ -103,7 +99,7 @@ export class TutorProfileController {
 
   @Post('me/certifications')
   @ApiOperation({ summary: 'Add a certification entry' })
-  @ApiOkResponse({ type: TutorCertification })
+  @ApiStandardResponse(TutorCertification, 201)
   addCertification(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateCertificationDto,
@@ -113,7 +109,7 @@ export class TutorProfileController {
 
   @Get('me/certifications')
   @ApiOperation({ summary: "List the current user's certification entries" })
-  @ApiOkResponse({ type: TutorCertification, isArray: true })
+  @ApiStandardArrayResponse(TutorCertification)
   listMyCertifications(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyCertifications(user.id);
   }
@@ -130,7 +126,7 @@ export class TutorProfileController {
 
   @Post('me/work-experience')
   @ApiOperation({ summary: 'Add a work experience entry' })
-  @ApiOkResponse({ type: TutorWorkExperience })
+  @ApiStandardResponse(TutorWorkExperience, 201)
   addWorkExperience(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateWorkExperienceDto,
@@ -140,7 +136,7 @@ export class TutorProfileController {
 
   @Get('me/work-experience')
   @ApiOperation({ summary: "List the current user's work experience entries" })
-  @ApiOkResponse({ type: TutorWorkExperience, isArray: true })
+  @ApiStandardArrayResponse(TutorWorkExperience)
   listMyWorkExperience(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyWorkExperience(user.id);
   }
@@ -157,7 +153,7 @@ export class TutorProfileController {
 
   @Post('me/portfolio')
   @ApiOperation({ summary: 'Add a portfolio item' })
-  @ApiOkResponse({ type: TutorPortfolioItem })
+  @ApiStandardResponse(TutorPortfolioItem, 201)
   addPortfolioItem(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreatePortfolioItemDto,
@@ -167,7 +163,7 @@ export class TutorProfileController {
 
   @Get('me/portfolio')
   @ApiOperation({ summary: "List the current user's portfolio items" })
-  @ApiOkResponse({ type: TutorPortfolioItem, isArray: true })
+  @ApiStandardArrayResponse(TutorPortfolioItem)
   listMyPortfolioItems(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.listMyPortfolioItems(user.id);
   }

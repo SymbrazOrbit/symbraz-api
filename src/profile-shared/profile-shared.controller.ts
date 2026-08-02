@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -11,6 +10,10 @@ import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { UpdateVisibilitySettingsDto } from './dtos/update-visibility-settings.dto';
 import { VerificationBadge } from './entities/verification-badge.entity';
 import { ProfileVisibilitySetting } from './entities/profile-visibility-setting.entity';
+import {
+  ApiStandardArrayResponse,
+  ApiStandardResponse,
+} from 'src/common/decorators/api-standard-response.decorator';
 
 @ApiTags('Profile - Shared')
 @ApiBearerAuth('access-token')
@@ -22,14 +25,14 @@ export class ProfileSharedController {
   @ApiOperation({
     summary: 'List active verification badges for the current user',
   })
-  @ApiOkResponse({ type: VerificationBadge, isArray: true })
+  @ApiStandardArrayResponse(VerificationBadge)
   listMyBadges(@CurrentUser() user: ICurrentUser) {
     return this.profileSharedService.listBadges(user.id);
   }
 
   @Get('badges/:userId')
   @ApiOperation({ summary: 'List active verification badges for any user' })
-  @ApiOkResponse({ type: VerificationBadge, isArray: true })
+  @ApiStandardArrayResponse(VerificationBadge)
   listBadgesForUser(@Param('userId') userId: string) {
     return this.profileSharedService.listBadges(userId);
   }
@@ -38,7 +41,7 @@ export class ProfileSharedController {
   @ApiOperation({
     summary: "Get the current user's privacy/visibility settings",
   })
-  @ApiOkResponse({ type: ProfileVisibilitySetting })
+  @ApiStandardResponse(ProfileVisibilitySetting)
   getMyVisibilitySettings(@CurrentUser() user: ICurrentUser) {
     return this.profileSharedService.getVisibilitySettings(user.id);
   }
@@ -47,7 +50,7 @@ export class ProfileSharedController {
   @ApiOperation({
     summary: "Update the current user's privacy/visibility settings",
   })
-  @ApiOkResponse({ type: ProfileVisibilitySetting })
+  @ApiStandardResponse(ProfileVisibilitySetting)
   updateMyVisibilitySettings(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: UpdateVisibilitySettingsDto,
