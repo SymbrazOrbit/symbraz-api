@@ -152,6 +152,27 @@ export class AdminController {
   @UseGuards(PlatformRoleGuard)
   @RequireAdminRole(AdminRole.COMPLIANCE_ADMIN, AdminRole.OPERATIONS_ADMIN)
   @Patch('disputes/:id/resolve')
+  @ApiOperation({
+    summary: 'Resolve a dispute',
+    description:
+      'Resolves an open dispute by releasing escrow to the payee or refunding the payer, ' +
+      'then reconciles the status of the related entity: a booking is marked completed or ' +
+      'cancelled, and a milestone is marked paid or cancelled, matching the resolution direction.',
+  })
+  @ApiStandardResponse(Dispute, 200)
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description:
+      'Validation failed, the dispute is already resolved, or the related booking or milestone is already in a final state',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'The caller does not hold the required admin role',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'The dispute does not exist',
+  })
   resolveDispute(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ResolveDisputeDto,

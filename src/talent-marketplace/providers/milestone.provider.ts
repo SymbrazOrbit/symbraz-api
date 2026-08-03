@@ -89,6 +89,40 @@ export class MilestoneProvider {
     return this.repo.save(milestone);
   }
 
+  async resolveDispute(
+    id: string,
+    targetStatus: MilestoneStatus,
+  ): Promise<Milestone> {
+    const milestone = await this.findById(id);
+
+    if (
+      targetStatus !== MilestoneStatus.PAID &&
+      targetStatus !== MilestoneStatus.CANCELLED
+    ) {
+      throw new BadRequestException(
+        'Dispute resolution must pay or cancel the milestone',
+      );
+    }
+
+    if (milestone.status === targetStatus) {
+      return milestone;
+    }
+
+    if (
+      milestone.status === MilestoneStatus.PAID ||
+      milestone.status === MilestoneStatus.CANCELLED
+    ) {
+      throw new BadRequestException('Milestone is already paid or cancelled');
+    }
+
+    if (targetStatus === MilestoneStatus.PAID) {
+      milestone.approvedAt = new Date();
+    }
+
+    milestone.status = targetStatus;
+    return this.repo.save(milestone);
+  }
+
   async listByContract(contractId: string): Promise<Milestone[]> {
     return this.repo.find({ where: { contractId } });
   }

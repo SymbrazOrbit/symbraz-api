@@ -12,6 +12,9 @@ import { UserStatus } from '../common/enums/user-status.enum';
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
 import { DisputeRelatedEntityType } from './enums/dispute-related-entity-type.enum';
 import { DisputeResolution } from './enums/dispute-resolution.enum';
+import { Dispute } from './entities/dispute.entity';
+import { BookingStatus } from '../learning-marketplace/enums/booking-status.enum';
+import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
 
 const MILESTONE_RELATED_ENTITY_TYPE = 'milestone';
@@ -188,6 +191,8 @@ export class AdminService {
       }
     }
 
+    await this.reconcileRelatedEntityStatus(dispute, resolution, notes);
+
     await this.auditLogProvider.record({
       actorUserId: actorId,
       action: 'dispute_resolved',
@@ -196,9 +201,70 @@ export class AdminService {
       after: { resolution, notes },
     });
 
-    // NOTE: does not update the underlying Booking/Milestone status, that
-    // reconciliation crosses modules and is a follow-up, not done here.
     return dispute;
+  }
+
+  private async reconcileRelatedEntityStatus(
+    dispute: Dispute,
+    resolution: DisputeResolution,
+    notes: string,
+  ): Promise<void> {
+    switch (dispute.relatedEntityType as DisputeRelatedEntityType) {
+      case DisputeRelatedEntityType.BOOKING:
+        await this.reconcileBookingStatus(
+          dispute.relatedEntityId,
+          resolution,
+          notes,
+        );
+        return;
+      case DisputeRelatedEntityType.CONTRACT:
+        await this.reconcileMilestoneStatus(dispute, resolution);
+        return;
+      default:
+        throw new BadRequestException(
+          'Unsupported dispute related entity type',
+        );
+    }
+  }
+
+  private async reconcileBookingStatus(
+    bookingId: string,
+    resolution: DisputeResolution,
+    notes: string,
+  ): Promise<void> {
+    const targetStatus =
+      resolution === DisputeResolution.RELEASE_TO_PAYEE
+        ? BookingStatus.COMPLETED
+        : BookingStatus.CANCELLED;
+    await this.bookingLifecycleProvider.resolveDispute(
+      bookingId,
+      targetStatus,
+      notes,
+    );
+  }
+
+  private async reconcileMilestoneStatus(
+    dispute: Dispute,
+    resolution: DisputeResolution,
+  ): Promise<void> {
+    if (!dispute.escrowHoldId) {
+      return;
+    }
+
+    const hold = await this.walletService.getEscrowHold(dispute.escrowHoldId);
+
+    if (hold.relatedEntityType !== MILESTONE_RELATED_ENTITY_TYPE) {
+      throw new BadRequestException('Escrow hold is not linked to a milestone');
+    }
+
+    const targetStatus =
+      resolution === DisputeResolution.RELEASE_TO_PAYEE
+        ? MilestoneStatus.PAID
+        : MilestoneStatus.CANCELLED;
+    await this.milestoneProvider.resolveDispute(
+      hold.relatedEntityId,
+      targetStatus,
+    );
   }
 
   listOpenDisputes() {
