@@ -6,8 +6,14 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { WalletService } from './wallet.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -16,10 +22,10 @@ import { ConfirmDepositDto } from './dtos/confirm-deposit.dto';
 import { RequestWithdrawalDto } from './dtos/request-withdrawal.dto';
 import { ConfirmWithdrawalDto } from './dtos/confirm-withdrawal.dto';
 import { TransferFundsDto } from './dtos/transfer-funds.dto';
-import { CreateEscrowHoldDto } from './dtos/create-escrow-hold.dto';
-import { ReleaseEscrowDto } from './dtos/release-escrow.dto';
-import { RefundEscrowDto } from './dtos/refund-escrow.dto';
 import { DisputeEscrowDto } from './dtos/dispute-escrow.dto';
+import { PlatformRoleGuard } from '../admin/guards/platform-role.guard';
+import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorator';
+import { AdminRole } from '../admin/enums/admin-role.enum';
 import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
@@ -163,31 +169,6 @@ export class WalletController {
     );
   }
 
-  @Post('escrow')
-  @ApiOperation({
-    summary: 'Create an escrow hold (learner/employer pays into escrow)',
-    description:
-      'In production this should be called by the Learning/Talent Marketplace services at booking/hiring time, not directly by an end-user client. Exposed here for testing until those modules exist.',
-  })
-  @ApiStandardResponse(EscrowHold, 201)
-  createEscrowHold(
-    @CurrentUser() user: ICurrentUser,
-    @Body() dto: CreateEscrowHoldDto,
-  ) {
-    return this.walletService.createEscrowHold({
-      payerUserId: user.id,
-      payeeUserId: dto.payeeUserId,
-      currency: dto.currency,
-      amount: dto.amount,
-      commissionPercent: dto.commissionPercent,
-      relatedEntityType: dto.relatedEntityType,
-      relatedEntityId: dto.relatedEntityId,
-      autoReleaseAt: dto.autoReleaseAt
-        ? new Date(dto.autoReleaseAt)
-        : undefined,
-    });
-  }
-
   @Get('escrow/:id')
   @ApiOperation({ summary: 'Get an escrow hold by id' })
   @ApiStandardResponse(EscrowHold)
@@ -195,33 +176,19 @@ export class WalletController {
     return this.walletService.getEscrowHold(id);
   }
 
-  @Post('escrow/:id/release')
+  @UseGuards(PlatformRoleGuard)
+  @RequireAdminRole(AdminRole.FINANCE_ADMIN)
+  @Post('escrow/:id/dispute')
   @ApiOperation({
-    summary: 'Release an escrow hold to the payee',
+    summary: 'Mark an escrow hold as disputed, pausing release',
     description:
-      "No permission check yet, should eventually require the release trigger's corresponding actor (tutor marking session complete, employer confirming delivery, or an admin) rather than any authenticated user.",
+      "FINANCE_ADMIN only. In production this is triggered by the Learning/Talent Marketplace services and admins on the caller's behalf, not directly by an end-user client.",
   })
   @ApiStandardResponse(EscrowHold, 201)
-  releaseEscrow(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReleaseEscrowDto,
-  ) {
-    return this.walletService.releaseEscrow(id, dto.trigger);
-  }
-
-  @Post('escrow/:id/refund')
-  @ApiOperation({ summary: 'Refund an escrow hold back to the payer' })
-  @ApiStandardResponse(EscrowHold, 201)
-  refundEscrow(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: RefundEscrowDto,
-  ) {
-    return this.walletService.refundEscrow(id, dto.reason);
-  }
-
-  @Post('escrow/:id/dispute')
-  @ApiOperation({ summary: 'Mark an escrow hold as disputed, pausing release' })
-  @ApiStandardResponse(EscrowHold, 201)
+  @ApiResponse({
+    status: 403,
+    description: 'Requires the finance_admin role',
+  })
   disputeEscrow(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: DisputeEscrowDto,
