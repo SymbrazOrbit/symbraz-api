@@ -13,6 +13,7 @@ import { OpportunityStatus } from './enums/opportunity-status.enum';
 import { ProposalStatus } from './enums/proposal-status.enum';
 import { ContractStatus } from './enums/contract-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { Contract } from './entities/contract.entity';
 
 const DEFAULT_COMMISSION_PERCENT = 10; // TODO: Admin-configurable, see Learning Marketplace note
 
@@ -80,12 +81,17 @@ export class TalentMarketplaceService {
    * contract generated -> escrow funded -> project begins. Interview/
    * negotiate are conversational, not modeled as entities here. Escrow is
    * funded per milestone, all at once, at acceptance time.
+   *
+   * Only the employer who owns the opportunity may accept a proposal,
+   * otherwise a ForbiddenException is thrown and no side effects occur.
    */
-  async acceptProposal(proposalId: string, employerUserId: string, dto: AcceptProposalDto) {
-    const proposal = await this.proposalProvider.setStatus(proposalId, ProposalStatus.ACCEPTED, [
+  async acceptProposal(proposalId: string, employerUserId: string, dto: AcceptProposalDto): Promise<Contract> {
+    const proposal = await this.proposalProvider.findById(proposalId);
+    const opportunity = await this.opportunityProvider.findOwnedById(proposal.opportunityId, employerUserId);
+
+    const acceptedProposal = await this.proposalProvider.setStatus(proposalId, ProposalStatus.ACCEPTED, [
       ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
     ]);
-    const opportunity = await this.opportunityProvider.findById(proposal.opportunityId);
 
     const totalAmount = dto.milestones
       .reduce((sum, m) => sum + Number(m.amount), 0)
@@ -95,7 +101,7 @@ export class TalentMarketplaceService {
       opportunityId: opportunity.id,
       proposalId: proposal.id,
       employerUserId,
-      expertUserId: proposal.expertUserId,
+      expertUserId: acceptedProposal.expertUserId,
       scope: dto.scope,
       ipOwnership: dto.ipOwnership,
       currency: opportunity.currency,
@@ -108,7 +114,7 @@ export class TalentMarketplaceService {
     for (const milestone of milestones) {
       const hold = await this.walletService.createEscrowHold({
         payerUserId: employerUserId,
-        payeeUserId: proposal.expertUserId,
+        payeeUserId: acceptedProposal.expertUserId,
         currency: opportunity.currency,
         amount: milestone.amount,
         commissionPercent: DEFAULT_COMMISSION_PERCENT,
@@ -121,7 +127,7 @@ export class TalentMarketplaceService {
     await this.opportunityProvider.setStatus(opportunity.id, employerUserId, OpportunityStatus.FILLED);
 
     await this.communicationService.createWorkspaceForEntity('contract', contract.id, [
-      employerUserId, proposal.expertUserId,
+      employerUserId, acceptedProposal.expertUserId,
     ]);
 
     return contract;
