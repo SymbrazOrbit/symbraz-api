@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { OpportunityProvider } from './providers/opportunity.provider';
 import { ProposalProvider } from './providers/proposal.provider';
 import { ContractProvider } from './providers/contract.provider';
@@ -143,11 +143,24 @@ export class TalentMarketplaceService {
     return this.milestoneProvider.listByContract(contractId);
   }
 
-  submitMilestone(id: string, deliverableUrls?: string[]) {
+  async submitMilestone(id: string, callerUserId: string, deliverableUrls?: string[]) {
+    await this.assertMilestoneParty(
+      id,
+      callerUserId,
+      (contract) => contract.expertUserId === callerUserId,
+      'Only the contract expert can submit a milestone',
+    );
     return this.milestoneProvider.submit(id, deliverableUrls ?? []);
   }
 
-  async approveMilestone(id: string) {
+  async approveMilestone(id: string, callerUserId: string) {
+    await this.assertMilestoneParty(
+      id,
+      callerUserId,
+      (contract) => contract.employerUserId === callerUserId,
+      'Only the contract employer can approve a milestone',
+    );
+
     const milestone = await this.milestoneProvider.approve(id);
 
     if (milestone.escrowHoldId) {
@@ -161,12 +174,33 @@ export class TalentMarketplaceService {
     return milestone;
   }
 
-  async disputeMilestone(id: string) {
+  async disputeMilestone(id: string, callerUserId: string) {
+    await this.assertMilestoneParty(
+      id,
+      callerUserId,
+      (contract) => contract.employerUserId === callerUserId || contract.expertUserId === callerUserId,
+      'You are not a party to this contract',
+    );
+
     const milestone = await this.milestoneProvider.dispute(id);
     if (milestone.escrowHoldId) {
       await this.walletService.disputeEscrow(milestone.escrowHoldId, `Milestone ${id} disputed`);
     }
     await this.contractProvider.setStatus(milestone.contractId, ContractStatus.DISPUTED);
     return milestone;
+  }
+
+  private async assertMilestoneParty(
+    id: string,
+    callerUserId: string,
+    allowed: (contract: Contract) => boolean,
+    errorMessage: string,
+  ): Promise<void> {
+    const milestone = await this.milestoneProvider.findById(id);
+    const contract = await this.contractProvider.findById(milestone.contractId);
+
+    if (!allowed(contract)) {
+      throw new ForbiddenException(errorMessage);
+    }
   }
 }

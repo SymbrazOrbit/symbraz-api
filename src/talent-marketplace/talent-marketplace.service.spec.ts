@@ -15,10 +15,12 @@ import { AcceptProposalDto } from './dtos/accept-proposal.dto';
 import { ProposalStatus } from './enums/proposal-status.enum';
 import { OpportunityStatus } from './enums/opportunity-status.enum';
 import { ContractStatus } from './enums/contract-status.enum';
+import { MilestoneStatus } from './enums/milestone-status.enum';
 import { IpOwnershipOption } from './enums/ip-ownership-option.enum';
 import { CurrencyCode } from '../wallet/enums/currency-code.enum';
+import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
 
-describe('TalentMarketplaceService.acceptProposal', () => {
+describe('TalentMarketplaceService', () => {
   let service: TalentMarketplaceService;
   let opportunityProvider: {
     findOwnedById: jest.Mock;
@@ -28,12 +30,25 @@ describe('TalentMarketplaceService.acceptProposal', () => {
     findById: jest.Mock;
     setStatus: jest.Mock;
   };
-  let contractProvider: { create: jest.Mock };
+  let contractProvider: {
+    create: jest.Mock;
+    findById: jest.Mock;
+    setStatus: jest.Mock;
+  };
   let milestoneProvider: {
     createMany: jest.Mock;
     attachEscrowHold: jest.Mock;
+    findById: jest.Mock;
+    submit: jest.Mock;
+    approve: jest.Mock;
+    dispute: jest.Mock;
+    allPaid: jest.Mock;
   };
-  let walletService: { createEscrowHold: jest.Mock };
+  let walletService: {
+    createEscrowHold: jest.Mock;
+    releaseEscrow: jest.Mock;
+    disputeEscrow: jest.Mock;
+  };
 
   const proposalId = 'proposal-1';
   const ownerId = 'employer-owner';
@@ -72,12 +87,25 @@ describe('TalentMarketplaceService.acceptProposal', () => {
       findById: jest.fn(),
       setStatus: jest.fn(),
     };
-    contractProvider = { create: jest.fn() };
+    contractProvider = {
+      create: jest.fn(),
+      findById: jest.fn(),
+      setStatus: jest.fn(),
+    };
     milestoneProvider = {
       createMany: jest.fn(),
       attachEscrowHold: jest.fn(),
+      findById: jest.fn(),
+      submit: jest.fn(),
+      approve: jest.fn(),
+      dispute: jest.fn(),
+      allPaid: jest.fn(),
     };
-    walletService = { createEscrowHold: jest.fn() };
+    walletService = {
+      createEscrowHold: jest.fn(),
+      releaseEscrow: jest.fn(),
+      disputeEscrow: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -192,5 +220,109 @@ describe('TalentMarketplaceService.acceptProposal', () => {
       ownerId,
       OpportunityStatus.FILLED,
     );
+  });
+
+  describe('milestone party checks', () => {
+    const employerId = 'employer-owner';
+    const expertId = 'expert-1';
+    const strangerId = 'stranger-1';
+
+    const contract = {
+      id: 'contract-1',
+      employerUserId: employerId,
+      expertUserId: expertId,
+    } as Contract;
+
+    const milestone = {
+      id: 'milestone-1',
+      contractId: contract.id,
+      escrowHoldId: 'escrow-1',
+      status: MilestoneStatus.SUBMITTED,
+    } as Milestone;
+
+    beforeEach(() => {
+      milestoneProvider.findById.mockResolvedValue(milestone);
+      contractProvider.findById.mockResolvedValue(contract);
+    });
+
+    it('submit: throws ForbiddenException for a non-expert caller', async () => {
+      await expect(
+        service.submitMilestone(milestone.id, strangerId, ['url']),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(milestoneProvider.submit).not.toHaveBeenCalled();
+    });
+
+    it('submit: allows the contract expert', async () => {
+      milestoneProvider.submit.mockResolvedValue({
+        ...milestone,
+        status: MilestoneStatus.SUBMITTED,
+      });
+
+      const result = await service.submitMilestone(milestone.id, expertId, ['url']);
+
+      expect(milestoneProvider.submit).toHaveBeenCalledWith(milestone.id, ['url']);
+      expect(result.status).toBe(MilestoneStatus.SUBMITTED);
+    });
+
+    it('approve: throws ForbiddenException for a stranger and does not release escrow', async () => {
+      await expect(
+        service.approveMilestone(milestone.id, strangerId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(milestoneProvider.approve).not.toHaveBeenCalled();
+      expect(walletService.releaseEscrow).not.toHaveBeenCalled();
+    });
+
+    it('approve: throws ForbiddenException for the expert', async () => {
+      await expect(
+        service.approveMilestone(milestone.id, expertId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(milestoneProvider.approve).not.toHaveBeenCalled();
+    });
+
+    it('approve: employer approves, releasing escrow and completing the contract when all milestones are paid', async () => {
+      milestoneProvider.approve.mockResolvedValue({
+        ...milestone,
+        status: MilestoneStatus.PAID,
+      });
+      milestoneProvider.allPaid.mockResolvedValue(true);
+
+      const result = await service.approveMilestone(milestone.id, employerId);
+
+      expect(milestoneProvider.approve).toHaveBeenCalledWith(milestone.id);
+      expect(walletService.releaseEscrow).toHaveBeenCalledWith(
+        'escrow-1',
+        EscrowReleaseTrigger.EMPLOYER_CONFIRMED,
+      );
+      expect(contractProvider.setStatus).toHaveBeenCalledWith(
+        contract.id,
+        ContractStatus.COMPLETED,
+      );
+      expect(result.status).toBe(MilestoneStatus.PAID);
+    });
+
+    it('dispute: throws ForbiddenException for a stranger', async () => {
+      await expect(
+        service.disputeMilestone(milestone.id, strangerId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(milestoneProvider.dispute).not.toHaveBeenCalled();
+    });
+
+    it('dispute: allows either the employer or the expert', async () => {
+      milestoneProvider.dispute.mockResolvedValue({
+        ...milestone,
+        status: MilestoneStatus.DISPUTED,
+      });
+
+      const byExpert = await service.disputeMilestone(milestone.id, expertId);
+      expect(byExpert.status).toBe(MilestoneStatus.DISPUTED);
+
+      const byEmployer = await service.disputeMilestone(milestone.id, employerId);
+      expect(byEmployer.status).toBe(MilestoneStatus.DISPUTED);
+      expect(milestoneProvider.dispute).toHaveBeenCalledTimes(2);
+    });
   });
 });

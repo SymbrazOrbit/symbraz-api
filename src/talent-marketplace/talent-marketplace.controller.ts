@@ -128,18 +128,25 @@ export class TalentMarketplaceController {
 
   @Patch('milestones/:id/submit')
   @ApiOperation({ summary: 'Expert submits deliverables for a milestone' })
-  submitMilestone(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitMilestoneDto) {
-    return this.service.submitMilestone(id, dto.deliverableUrls);
+  @ApiOkResponse({ type: Milestone })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the contract expert can submit a milestone' })
+  submitMilestone(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: SubmitMilestoneDto) {
+    return this.service.submitMilestone(id, user.id, dto.deliverableUrls);
   }
 
   @Patch('milestones/:id/approve')
   @ApiOperation({ summary: 'Employer approves a milestone, releasing its escrow to the expert' })
-  approveMilestone(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.approveMilestone(id);
+  @ApiOkResponse({ type: Milestone })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the contract employer can approve a milestone' })
+  approveMilestone(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.approveMilestone(id, user.id);
   }
 
   @Patch('milestones/:id/dispute')
-  disputeMilestone(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.disputeMilestone(id);
+  @ApiOperation({ summary: 'Employer or expert disputes a milestone' })
+  @ApiOkResponse({ type: Milestone })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'You are not a party to this contract' })
+  disputeMilestone(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.disputeMilestone(id, user.id);
   }
 }
