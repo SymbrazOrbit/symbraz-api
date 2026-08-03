@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
+import { SkipThrottle } from '@nestjs/throttler';
 import { WalletService } from './wallet.service';
 import { GatewayProvider } from './enums/gateway-provider.enum';
 import { Public } from '../common/decorators/public.decorator';
@@ -24,6 +25,7 @@ import { ApiStandardResponse } from 'src/common/decorators/api-standard-response
  * body before the ledger is touched.
  */
 @ApiTags('Wallet Webhooks')
+@SkipThrottle()
 @Controller('wallet/webhooks')
 export class PaymentWebhookController {
   constructor(private readonly walletService: WalletService) {}
