@@ -17,6 +17,9 @@ import {
 import { WalletService } from './wallet.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { PlatformRoleGuard } from '../admin/guards/platform-role.guard';
+import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorator';
+import { AdminRole } from '../admin/enums/admin-role.enum';
 import { InitiateDepositDto } from './dtos/initiate-deposit.dto';
 import { ConfirmDepositDto } from './dtos/confirm-deposit.dto';
 import { RequestWithdrawalDto } from './dtos/request-withdrawal.dto';
@@ -99,12 +102,15 @@ export class WalletController {
     );
   }
 
+  @UseGuards(PlatformRoleGuard)
+  @RequireAdminRole(AdminRole.FINANCE_ADMIN)
   @Post('deposits/:transactionId/confirm')
   @ApiOperation({
-    summary: 'Confirm a deposit and credit the balance',
+    summary: 'Manually confirm a deposit (FINANCE_ADMIN, testing only)',
     description:
-      'TEMPORARY: this should be a verified gateway webhook handler, not a client-callable endpoint. No permission check applied yet, any authenticated user can currently confirm any deposit. Do not expose this in the frontend.',
+      'TESTING-ONLY path for Finance Administrators to confirm a deposit that was NOT settled through a verified gateway webhook. Production deposits are confirmed by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Any non-FINANCE_ADMIN caller gets a 403.',
   })
+  @ApiResponse({ status: 403, description: 'Requires the finance_admin role' })
   @ApiStandardResponse(WalletTransaction, 201)
   confirmDeposit(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
@@ -136,12 +142,16 @@ export class WalletController {
     );
   }
 
+  @UseGuards(PlatformRoleGuard)
+  @RequireAdminRole(AdminRole.FINANCE_ADMIN)
   @Post('withdrawals/:transactionId/confirm')
   @ApiOperation({
-    summary: 'Confirm or fail a pending withdrawal',
+    summary:
+      'Manually confirm or fail a withdrawal (FINANCE_ADMIN, testing only)',
     description:
-      'TEMPORARY: same caveat as deposit confirmation, belongs behind Finance Administrator access, not open as-is.',
+      'TESTING-ONLY path for Finance Administrators to confirm a withdrawal payout that was NOT settled through a verified gateway webhook. Production payouts are settled by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Any non-FINANCE_ADMIN caller gets a 403.',
   })
+  @ApiResponse({ status: 403, description: 'Requires the finance_admin role' })
   @ApiStandardResponse(WalletTransaction, 201)
   confirmWithdrawal(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,

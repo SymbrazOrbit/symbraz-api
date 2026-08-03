@@ -5,6 +5,7 @@ import { OrganizationModule } from './organization/organization.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import databaseConfig from './config/database.config';
 import appConfig from './config/app.config';
+import paymentGatewayConfig from './config/payment-gateway.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
@@ -25,7 +26,7 @@ import { AdminModule } from './admin/admin.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, appConfig],
+      load: [databaseConfig, appConfig, paymentGatewayConfig],
       envFilePath: ['.env'],
     }),
     TypeOrmModule.forRootAsync({

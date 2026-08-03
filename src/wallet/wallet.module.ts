@@ -1,4 +1,4 @@
-import { Module, forwardRef } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
@@ -6,10 +6,12 @@ import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { EscrowHold } from './entities/escrow-hold.entity';
 import { WalletService } from './wallet.service';
 import { WalletController } from './wallet.controller';
+import { PaymentWebhookController } from './payment-webhook.controller';
 import { WalletCoreProvider } from './providers/wallet-core.provider';
 import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
 import { GatewayRoutingProvider } from './providers/gateway-routing.provider';
+import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
 import { UserModule } from '../user/user.module';
 import { AdminModule } from '../admin/admin.module';
 
@@ -22,15 +24,19 @@ import { AdminModule } from '../admin/admin.module';
       EscrowHold,
     ]),
     UserModule,
+    // Imported so the manual FINANCE_ADMIN confirm endpoints can use
+    // PlatformRoleGuard. forwardRef keeps the AdminModule <-> WalletModule
+    // cycle (AdminService consumes WalletService) resolvable.
     forwardRef(() => AdminModule),
   ],
-  controllers: [WalletController],
+  controllers: [WalletController, PaymentWebhookController],
   providers: [
     WalletService,
     WalletCoreProvider,
     WalletLedgerProvider,
     EscrowProvider,
     GatewayRoutingProvider,
+    GatewayWebhookProvider,
   ],
   exports: [WalletService],
 })

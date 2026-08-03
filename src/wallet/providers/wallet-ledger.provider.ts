@@ -7,6 +7,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { WalletCoreProvider } from './wallet-core.provider';
 import { GatewayRoutingProvider } from './gateway-routing.provider';
+import { GatewayWebhookProvider } from './gateway-webhook.provider';
 import { WalletTransaction } from '../entities/wallet-transaction.entity';
 import { Wallet } from '../entities/wallet.entity';
 import { WalletStatus } from '../enums/wallet-status.enum';
@@ -23,6 +24,7 @@ export class WalletLedgerProvider {
     private readonly dataSource: DataSource,
     private readonly coreProvider: WalletCoreProvider,
     private readonly gatewayRoutingProvider: GatewayRoutingProvider,
+    private readonly gatewayWebhookProvider: GatewayWebhookProvider,
   ) {}
 
   async initiateDeposit(
@@ -50,10 +52,28 @@ export class WalletLedgerProvider {
         status: TransactionStatus.PENDING,
         paymentMethod: PaymentMethod.PAYMENT_GATEWAY,
         gatewayProvider,
+        // Generated up front so the client can pass it to the gateway and
+        // the gateway webhook can map the event back to this transaction.
+        gatewayReference:
+          this.gatewayWebhookProvider.generateGatewayReference(gatewayProvider),
         description,
       });
 
       return manager.save(transaction);
+    });
+  }
+
+  /**
+   * Looks up the PENDING transaction a gateway webhook event refers to by
+   * the reference the gateway echoed back. Returns null when no match, in
+   * which case callers should acknowledge the webhook without acting.
+   */
+  async findByGatewayReference(
+    gatewayReference: string,
+    type: TransactionType,
+  ): Promise<WalletTransaction | null> {
+    return this.dataSource.manager.findOne(WalletTransaction, {
+      where: { gatewayReference, type },
     });
   }
 
@@ -143,6 +163,8 @@ export class WalletLedgerProvider {
         status: TransactionStatus.PENDING,
         paymentMethod: PaymentMethod.PAYMENT_GATEWAY,
         gatewayProvider,
+        gatewayReference:
+          this.gatewayWebhookProvider.generateGatewayReference(gatewayProvider),
         description,
       });
 
