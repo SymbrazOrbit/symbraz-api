@@ -1,0 +1,31 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AdminAssignment } from './entities/admin-assignment.entity';
+import { AuditLog } from './entities/audit-log.entity';
+import { Dispute } from './entities/dispute.entity';
+import { AdminService } from './admin.service';
+import { AdminController } from './admin.controller';
+import { AdminAssignmentProvider } from './providers/admin-assignment.provider';
+import { AuditLogProvider } from './providers/audit-log.provider';
+import { DisputeProvider } from './providers/dispute.provider';
+import { PlatformRoleGuard } from './guards/platform-role.guard';
+import { UserModule } from '../user/user.module';
+import { WalletModule } from '../wallet/wallet.module';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([AdminAssignment, AuditLog, Dispute]),
+    UserModule,
+    WalletModule,
+  ],
+  controllers: [AdminController],
+  providers: [
+    AdminService,
+    AdminAssignmentProvider,
+    AuditLogProvider,
+    DisputeProvider,
+    PlatformRoleGuard,
+  ],
+  exports: [PlatformRoleGuard, AdminAssignmentProvider],
+})
+export class AdminModule {}

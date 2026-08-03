@@ -36,6 +36,9 @@ import {
   ApiStandardArrayResponse,
   ApiStandardResponse,
 } from 'src/common/decorators/api-standard-response.decorator';
+import { RequireAdminRole } from 'src/admin/decorators/require-admin-role.decorator';
+import { PlatformRoleGuard } from 'src/admin/guards/platform-role.guard';
+import { AdminRole } from 'src/admin/enums/admin-role.enum';
 
 @ApiTags('Organizations')
 @ApiBearerAuth('access-token')
@@ -242,14 +245,11 @@ export class OrganizationController {
     return this.organizationService.submitVerificationDocument(id, dto);
   }
 
+  @UseGuards(PlatformRoleGuard)
+  @RequireAdminRole(AdminRole.COMPLIANCE_ADMIN)
   @Patch(':id/verifications/:verificationId/review')
   @ApiOperation({
-    summary: 'Review (approve/reject) a KYB verification document',
-    description:
-      'NOT protected by org-membership RBAC. This is meant to be a platform Compliance Officer ' +
-      'action and currently has no access control at all beyond a valid access token, ' +
-      'a PlatformRoleGuard is pending the Admin module. Do not expose this to org members in ' +
-      'the frontend yet.',
+    summary: 'Review a KYB document. COMPLIANCE_ADMIN only.'
   })
   @ApiParam({ name: 'id', description: 'Organization UUID' })
   @ApiParam({

@@ -1,0 +1,166 @@
+import { Injectable } from '@nestjs/common';
+import { OpportunityProvider } from './providers/opportunity.provider';
+import { ProposalProvider } from './providers/proposal.provider';
+import { ContractProvider } from './providers/contract.provider';
+import { MilestoneProvider } from './providers/milestone.provider';
+import { WalletService } from '../wallet/wallet.service';
+import { CommunicationService } from '../communication/communication.service';
+import { CreateOpportunityDto } from './dtos/create-opportunity.dto';
+import { UpdateOpportunityDto } from './dtos/update-opportunity.dto';
+import { CreateProposalDto } from './dtos/create-proposal.dto';
+import { AcceptProposalDto } from './dtos/accept-proposal.dto';
+import { OpportunityStatus } from './enums/opportunity-status.enum';
+import { ProposalStatus } from './enums/proposal-status.enum';
+import { ContractStatus } from './enums/contract-status.enum';
+import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+
+const DEFAULT_COMMISSION_PERCENT = 10; // TODO: Admin-configurable, see Learning Marketplace note
+
+@Injectable()
+export class TalentMarketplaceService {
+  constructor(
+    private readonly opportunityProvider: OpportunityProvider,
+    private readonly proposalProvider: ProposalProvider,
+    private readonly contractProvider: ContractProvider,
+    private readonly milestoneProvider: MilestoneProvider,
+    private readonly walletService: WalletService,
+    private readonly communicationService: CommunicationService,
+  ) {}
+
+  createOpportunity(employerUserId: string, dto: CreateOpportunityDto) {
+    return this.opportunityProvider.create(employerUserId, dto);
+  }
+  updateOpportunity(id: string, employerUserId: string, dto: UpdateOpportunityDto) {
+    return this.opportunityProvider.update(id, employerUserId, dto);
+  }
+  publishOpportunity(id: string, employerUserId: string) {
+    return this.opportunityProvider.setStatus(id, employerUserId, OpportunityStatus.OPEN);
+  }
+  closeOpportunity(id: string, employerUserId: string) {
+    return this.opportunityProvider.setStatus(id, employerUserId, OpportunityStatus.CLOSED);
+  }
+  getOpportunity(id: string) {
+    return this.opportunityProvider.findById(id);
+  }
+  listMyOpportunities(employerUserId: string) {
+    return this.opportunityProvider.listByEmployer(employerUserId);
+  }
+  searchOpportunities(filters: { skill?: string; industry?: string; type?: string }) {
+    return this.opportunityProvider.search(filters);
+  }
+
+  submitProposal(opportunityId: string, expertUserId: string, dto: CreateProposalDto) {
+    return this.proposalProvider.create(opportunityId, expertUserId, dto);
+  }
+  shortlistProposal(id: string) {
+    return this.proposalProvider.setStatus(id, ProposalStatus.SHORTLISTED, [ProposalStatus.SUBMITTED]);
+  }
+  rejectProposal(id: string) {
+    return this.proposalProvider.setStatus(id, ProposalStatus.REJECTED, [
+      ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
+    ]);
+  }
+  requestProposalRevision(id: string) {
+    return this.proposalProvider.setStatus(id, ProposalStatus.REVISION_REQUESTED, [
+      ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
+    ]);
+  }
+  withdrawProposal(id: string, expertUserId: string) {
+    return this.proposalProvider.withdraw(id, expertUserId);
+  }
+  listProposalsForOpportunity(opportunityId: string) {
+    return this.proposalProvider.listByOpportunity(opportunityId);
+  }
+  listMyProposals(expertUserId: string) {
+    return this.proposalProvider.listByExpert(expertUserId);
+  }
+
+  /**
+   * Accept flow (FRD section 9): shortlist -> interview -> negotiate ->
+   * contract generated -> escrow funded -> project begins. Interview/
+   * negotiate are conversational, not modeled as entities here. Escrow is
+   * funded per milestone, all at once, at acceptance time.
+   */
+  async acceptProposal(proposalId: string, employerUserId: string, dto: AcceptProposalDto) {
+    const proposal = await this.proposalProvider.setStatus(proposalId, ProposalStatus.ACCEPTED, [
+      ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
+    ]);
+    const opportunity = await this.opportunityProvider.findById(proposal.opportunityId);
+
+    const totalAmount = dto.milestones
+      .reduce((sum, m) => sum + Number(m.amount), 0)
+      .toFixed(2);
+
+    const contract = await this.contractProvider.create({
+      opportunityId: opportunity.id,
+      proposalId: proposal.id,
+      employerUserId,
+      expertUserId: proposal.expertUserId,
+      scope: dto.scope,
+      ipOwnership: dto.ipOwnership,
+      currency: opportunity.currency,
+      totalAmount,
+      status: ContractStatus.ACTIVE,
+    });
+
+    const milestones = await this.milestoneProvider.createMany(contract.id, dto.milestones);
+
+    for (const milestone of milestones) {
+      const hold = await this.walletService.createEscrowHold({
+        payerUserId: employerUserId,
+        payeeUserId: proposal.expertUserId,
+        currency: opportunity.currency,
+        amount: milestone.amount,
+        commissionPercent: DEFAULT_COMMISSION_PERCENT,
+        relatedEntityType: 'milestone',
+        relatedEntityId: milestone.id,
+      });
+      await this.milestoneProvider.attachEscrowHold(milestone.id, hold.id);
+    }
+
+    await this.opportunityProvider.setStatus(opportunity.id, employerUserId, OpportunityStatus.FILLED);
+
+    await this.communicationService.createWorkspaceForEntity('contract', contract.id, [
+      employerUserId, proposal.expertUserId,
+    ]);
+
+    return contract;
+  }
+
+  getContract(id: string) {
+    return this.contractProvider.findById(id);
+  }
+  listMyContracts(userId: string) {
+    return this.contractProvider.listForUser(userId);
+  }
+  listMilestones(contractId: string) {
+    return this.milestoneProvider.listByContract(contractId);
+  }
+
+  submitMilestone(id: string, deliverableUrls?: string[]) {
+    return this.milestoneProvider.submit(id, deliverableUrls ?? []);
+  }
+
+  async approveMilestone(id: string) {
+    const milestone = await this.milestoneProvider.approve(id);
+
+    if (milestone.escrowHoldId) {
+      await this.walletService.releaseEscrow(milestone.escrowHoldId, EscrowReleaseTrigger.EMPLOYER_CONFIRMED);
+    }
+
+    if (await this.milestoneProvider.allPaid(milestone.contractId)) {
+      await this.contractProvider.setStatus(milestone.contractId, ContractStatus.COMPLETED);
+    }
+
+    return milestone;
+  }
+
+  async disputeMilestone(id: string) {
+    const milestone = await this.milestoneProvider.dispute(id);
+    if (milestone.escrowHoldId) {
+      await this.walletService.disputeEscrow(milestone.escrowHoldId, `Milestone ${id} disputed`);
+    }
+    await this.contractProvider.setStatus(milestone.contractId, ContractStatus.DISPUTED);
+    return milestone;
+  }
+}

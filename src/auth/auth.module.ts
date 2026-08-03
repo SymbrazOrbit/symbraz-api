@@ -39,6 +39,6 @@ import { RefreshTokenProvider } from './providers/refresh-token.provider';
     RefreshTokenProvider,
     JwtStrategy,
   ],
-  exports: [AuthService],
+  exports: [AuthService, JwtProvider],
 })
 export class AuthModule {}

@@ -1,0 +1,71 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Milestone } from '../entities/milestone.entity';
+import { MilestoneStatus } from '../enums/milestone-status.enum';
+
+@Injectable()
+export class MilestoneProvider {
+  constructor(@InjectRepository(Milestone) private readonly repo: Repository<Milestone>) {}
+
+  async createMany(contractId: string, milestones: { title: string; description: string; amount: string; dueDate?: string }[]): Promise<Milestone[]> {
+    const entities = milestones.map((m) =>
+      this.repo.create({
+        contractId,
+        title: m.title,
+        description: m.description,
+        amount: m.amount,
+        dueDate: m.dueDate ? new Date(m.dueDate) : undefined,
+      }),
+    );
+    return this.repo.save(entities);
+  }
+
+  async attachEscrowHold(id: string, escrowHoldId: string): Promise<Milestone> {
+    const milestone = await this.findById(id);
+    milestone.escrowHoldId = escrowHoldId;
+    return this.repo.save(milestone);
+  }
+
+  async findById(id: string): Promise<Milestone> {
+    const milestone = await this.repo.findOne({ where: { id } });
+    if (!milestone) throw new NotFoundException('Milestone not found');
+    return milestone;
+  }
+
+  async submit(id: string, deliverableUrls: string[]): Promise<Milestone> {
+    const milestone = await this.findById(id);
+    if (milestone.status !== MilestoneStatus.PENDING) {
+      throw new BadRequestException('Milestone is not pending');
+    }
+    milestone.status = MilestoneStatus.SUBMITTED;
+    milestone.deliverableUrls = deliverableUrls ?? [];
+    milestone.submittedAt = new Date();
+    return this.repo.save(milestone);
+  }
+
+  async approve(id: string): Promise<Milestone> {
+    const milestone = await this.findById(id);
+    if (milestone.status !== MilestoneStatus.SUBMITTED) {
+      throw new BadRequestException('Milestone is not submitted');
+    }
+    milestone.status = MilestoneStatus.PAID;
+    milestone.approvedAt = new Date();
+    return this.repo.save(milestone);
+  }
+
+  async dispute(id: string): Promise<Milestone> {
+    const milestone = await this.findById(id);
+    milestone.status = MilestoneStatus.DISPUTED;
+    return this.repo.save(milestone);
+  }
+
+  async listByContract(contractId: string): Promise<Milestone[]> {
+    return this.repo.find({ where: { contractId } });
+  }
+
+  async allPaid(contractId: string): Promise<boolean> {
+    const milestones = await this.listByContract(contractId);
+    return milestones.length > 0 && milestones.every((m) => m.status === MilestoneStatus.PAID);
+  }
+}

@@ -1,0 +1,71 @@
+import { Injectable } from '@nestjs/common';
+import { ConversationProvider } from './providers/conversation.provider';
+import { MessageProvider } from './providers/message.provider';
+import { MeetingProvider } from './providers/meeting.provider';
+import { ConversationType } from './enums/conversation-type.enum';
+import { Conversation } from './entities/conversation.entity';
+import { Message } from './entities/message.entity';
+import { Meeting } from './entities/meeting.entity';
+
+@Injectable()
+export class CommunicationService {
+  constructor(
+    private readonly conversationProvider: ConversationProvider,
+    private readonly messageProvider: MessageProvider,
+    private readonly meetingProvider: MeetingProvider,
+  ) {}
+
+  /** Called by other modules (e.g. Learning Marketplace on booking creation). */
+  async createWorkspaceForEntity(
+    relatedEntityType: string,
+    relatedEntityId: string,
+    participantUserIds: string[],
+  ): Promise<{ conversation: Conversation; meeting: Meeting }> {
+    const conversation = await this.conversationProvider.createForEntity(
+      ConversationType.BOOKING,
+      relatedEntityType,
+      relatedEntityId,
+      participantUserIds,
+    );
+
+    const meeting = await this.meetingProvider.createForEntity(
+      conversation.id,
+      relatedEntityType,
+      relatedEntityId,
+    );
+
+    return { conversation, meeting };
+  }
+
+  async sendMessage(conversationId: string, senderId: string, content: string): Promise<Message> {
+    return this.messageProvider.send(conversationId, senderId, content);
+  }
+
+  async listMessages(conversationId: string, userId: string): Promise<Message[]> {
+    return this.messageProvider.listByConversation(conversationId, userId);
+  }
+
+  async listMyConversations(userId: string): Promise<Conversation[]> {
+    return this.conversationProvider.listForUser(userId);
+  }
+
+  async markConversationRead(conversationId: string, userId: string): Promise<void> {
+    return this.conversationProvider.markRead(conversationId, userId);
+  }
+
+  async startMeeting(meetingId: string): Promise<Meeting> {
+    return this.meetingProvider.start(meetingId);
+  }
+
+  async endMeeting(meetingId: string): Promise<Meeting> {
+    return this.meetingProvider.end(meetingId);
+  }
+
+  async getMeetingForEntity(relatedEntityType: string, relatedEntityId: string): Promise<Meeting> {
+    return this.meetingProvider.findByRelatedEntity(relatedEntityType, relatedEntityId);
+  }
+
+  async isParticipant(conversationId: string, userId: string): Promise<boolean> {
+    return this.conversationProvider.isParticipant(conversationId, userId);
+  }
+}

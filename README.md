@@ -84,6 +84,34 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 - No role check on booking creation, any authenticated user can book, not just LEARNER-role holders.
 
 
+## Communication (Messaging + Meeting workspace)
+
+- Booking creation auto-creates a `Conversation` (type `booking`) + `Meeting`, both scoped via loose `relatedEntityType`/`relatedEntityId`, same pattern as EscrowHold.
+- Real-time delivery: Socket.IO namespace `/messaging`. Connect with `auth: { token: <accessToken> }`. No REST guard applies here, JWT is verified manually in `handleConnection`.
+- **Known gap**: `Meeting` has no real WebRTC/media-server backing. `roomReference` is a placeholder UUID. Section 14's video infra (TURN/STUN, media servers, recording) is not built.
+- **Known gap**: only `MessageType.TEXT` supported, no file/image/voice/invoice message types yet.
+- **Known gap**: no message edit/delete endpoints yet, columns exist (`editedAt`/`deletedAt`) but are unused.
+
+## Talent Marketplace (Opportunities, Proposals, Contracts, Milestones)
+
+- Accepting a proposal creates a Contract + Milestones and funds one EscrowHold per milestone, all at once, from the employer's wallet.
+- Milestone approval releases that milestone's escrow (minus commission) to the expert; contract auto-completes when all milestones are PAID.
+- **Known gap**: no ownership/permission checks on proposal review or milestone actions (shortlist/reject/approve/dispute callable by any authenticated user, not just the employer party). Same class of gap as elsewhere, needs a resource-ownership guard.
+- **Deferred (not built)**: Teams (experts forming a team to be hired as a unit), Org Talent Pools (saved expert lists), Expert Availability Score, Verified Impact Profiles, Request for Expert (RFE) — all explicitly optional/recommended-later in the FRD.
+- Interview stage (section 9) is not modeled as an entity, assumed to happen via the Communication module's messaging/meeting once a proposal is shortlisted.
+
+## Admin (Roles, Audit, Disputes)
+
+- Admin roles are internal grants (`AdminAssignment`), never selectable at registration. **Bootstrap gap**: the first SUPER_ADMIN must be inserted directly via DB/migration, no self-service path exists by design.
+- `PlatformRoleGuard` + `@RequireAdminRole(...)`: SUPER_ADMIN bypasses all checks, same pattern as OrganizationRoleGuard's owner/admin bypass.
+- `OrganizationController.reviewVerification` is now gated by `PlatformRoleGuard` (COMPLIANCE_ADMIN), closing the gap flagged since the Organization step.
+- Audit logging covers only admin actions taken through this module (role grants, suspensions, dispute resolutions). **Not** a global interceptor over every critical action platform-wide yet.
+- Dispute resolution calls `WalletService.releaseEscrow`/`refundEscrow` directly but does **not** reconcile the underlying Booking/Milestone status, cross-module sync is a follow-up.
+- Only RELEASE_TO_PAYEE / REFUND_TO_PAYER resolutions supported, no partial/split resolution, WalletService has no partial-release method yet.
+
+
+
+
 ## Known gaps / deferred (don't file these as bugs)
 
 - No migrations, `synchronize` only
@@ -106,9 +134,9 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 4.   Profile system 
 5.   Dashboard shell + navigation (frontend)
 6.   Learning Marketplace booking + escrow release
-7.   Communication core (messaging + video) ← next
-8.   Talent Marketplace
+7.   Communication core (messaging + video) 
+8.   Talent Marketplace 
 9.   Admin/ops basics
-10.  Community Platform
+10.  Community Platform ← next
 11.  AI layer
 12.  Crypto/Web3, SSO, multi-tenant, gamification

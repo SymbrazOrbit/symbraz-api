@@ -9,6 +9,7 @@ import { OrganizationMember } from './entities/organization-member.entity';
 import { OrganizationVerification } from './entities/organization-verification.entity';
 import { Organization } from './entities/organization.entity';
 import { OrganizationRoleGuard } from './guards/organization-role.guard';
+import { AdminModule } from 'src/admin/admin.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { OrganizationRoleGuard } from './guards/organization-role.guard';
       OrganizationVerification,
       Organization,
     ]),
+    AdminModule,
   ],
   providers: [
     OrganizationService,

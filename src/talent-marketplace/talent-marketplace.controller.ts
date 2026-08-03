@@ -1,0 +1,142 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { TalentMarketplaceService } from './talent-marketplace.service';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { CreateOpportunityDto } from './dtos/create-opportunity.dto';
+import { UpdateOpportunityDto } from './dtos/update-opportunity.dto';
+import { CreateProposalDto } from './dtos/create-proposal.dto';
+import { AcceptProposalDto } from './dtos/accept-proposal.dto';
+import { SubmitMilestoneDto } from './dtos/submit-milestone.dto';
+import { Opportunity } from './entities/opportunity.entity';
+import { Proposal } from './entities/proposal.entity';
+import { Contract } from './entities/contract.entity';
+import { Milestone } from './entities/milestone.entity';
+
+@ApiTags('Talent Marketplace')
+@ApiBearerAuth('access-token')
+@Controller()
+export class TalentMarketplaceController {
+  constructor(private readonly service: TalentMarketplaceService) {}
+
+  @Post('opportunities')
+  @ApiOperation({ summary: 'Create an opportunity' })
+  @ApiOkResponse({ type: Opportunity })
+  create(@CurrentUser() user: ICurrentUser, @Body() dto: CreateOpportunityDto) {
+    return this.service.createOpportunity(user.id, dto);
+  }
+
+  @Patch('opportunities/:id')
+  update(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: UpdateOpportunityDto) {
+    return this.service.updateOpportunity(id, user.id, dto);
+  }
+
+  @Patch('opportunities/:id/publish')
+  publish(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.publishOpportunity(id, user.id);
+  }
+
+  @Patch('opportunities/:id/close')
+  close(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.closeOpportunity(id, user.id);
+  }
+
+  @Get('opportunities/me')
+  listMine(@CurrentUser() user: ICurrentUser) {
+    return this.service.listMyOpportunities(user.id);
+  }
+
+  @Get('opportunities/:id')
+  get(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.getOpportunity(id);
+  }
+
+  @Get('opportunities')
+  @ApiOperation({ summary: 'Search open opportunities' })
+  @ApiOkResponse({ type: Opportunity, isArray: true })
+  search(@Query('skill') skill?: string, @Query('industry') industry?: string, @Query('type') type?: string) {
+    return this.service.searchOpportunities({ skill, industry, type });
+  }
+
+  @Post('opportunities/:id/proposals')
+  @ApiOperation({ summary: 'Submit a proposal to an opportunity' })
+  @ApiOkResponse({ type: Proposal })
+  submitProposal(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: CreateProposalDto) {
+    return this.service.submitProposal(id, user.id, dto);
+  }
+
+  @Get('opportunities/:id/proposals')
+  @ApiOperation({ summary: 'List proposals for an opportunity (employer view)' })
+  @ApiOkResponse({ type: Proposal, isArray: true })
+  listProposals(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.listProposalsForOpportunity(id);
+  }
+
+  @Get('proposals/me')
+  listMyProposals(@CurrentUser() user: ICurrentUser) {
+    return this.service.listMyProposals(user.id);
+  }
+
+  @Patch('proposals/:id/shortlist')
+  shortlist(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.shortlistProposal(id);
+  }
+
+  @Patch('proposals/:id/reject')
+  reject(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.rejectProposal(id);
+  }
+
+  @Patch('proposals/:id/request-revision')
+  requestRevision(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.requestProposalRevision(id);
+  }
+
+  @Patch('proposals/:id/withdraw')
+  withdraw(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.withdrawProposal(id, user.id);
+  }
+
+  @Post('proposals/:id/accept')
+  @ApiOperation({
+    summary: 'Accept a proposal, generating a Contract and funding escrow for every milestone',
+    description: 'Escrow is funded for all milestones immediately, at acceptance, from the employer\'s wallet balance.',
+  })
+  @ApiOkResponse({ type: Contract })
+  accept(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: AcceptProposalDto) {
+    return this.service.acceptProposal(id, user.id, dto);
+  }
+
+  @Get('contracts/me')
+  listMyContracts(@CurrentUser() user: ICurrentUser) {
+    return this.service.listMyContracts(user.id);
+  }
+
+  @Get('contracts/:id')
+  getContract(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.getContract(id);
+  }
+
+  @Get('contracts/:id/milestones')
+  @ApiOkResponse({ type: Milestone, isArray: true })
+  listMilestones(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.listMilestones(id);
+  }
+
+  @Patch('milestones/:id/submit')
+  @ApiOperation({ summary: 'Expert submits deliverables for a milestone' })
+  submitMilestone(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitMilestoneDto) {
+    return this.service.submitMilestone(id, dto.deliverableUrls);
+  }
+
+  @Patch('milestones/:id/approve')
+  @ApiOperation({ summary: 'Employer approves a milestone, releasing its escrow to the expert' })
+  approveMilestone(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.approveMilestone(id);
+  }
+
+  @Patch('milestones/:id/dispute')
+  disputeMilestone(@Param('id', ParseUUIDPipe) id: string) {
+    return this.service.disputeMilestone(id);
+  }
+}

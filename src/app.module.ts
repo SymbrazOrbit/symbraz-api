@@ -18,6 +18,8 @@ import { EmployerProfileModule } from './employer-profile/employer-profile.modul
 import { TutorProfileModule } from './tutor-profile/tutor-profile.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LearningMarketplaceModule } from './learning-marketplace/learning-marketplace.module';
+import { CommunicationModule } from './communication/communication.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { LearningMarketplaceModule } from './learning-marketplace/learning-marke
     EmployerProfileModule,
     TutorProfileModule,
     LearningMarketplaceModule,
+    CommunicationModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [
