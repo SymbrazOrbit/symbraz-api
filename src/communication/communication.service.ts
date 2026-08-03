@@ -37,11 +37,18 @@ export class CommunicationService {
     return { conversation, meeting };
   }
 
-  async sendMessage(conversationId: string, senderId: string, content: string): Promise<Message> {
+  async sendMessage(
+    conversationId: string,
+    senderId: string,
+    content: string,
+  ): Promise<Message> {
     return this.messageProvider.send(conversationId, senderId, content);
   }
 
-  async listMessages(conversationId: string, userId: string): Promise<Message[]> {
+  async listMessages(
+    conversationId: string,
+    userId: string,
+  ): Promise<Message[]> {
     return this.messageProvider.listByConversation(conversationId, userId);
   }
 
@@ -49,23 +56,35 @@ export class CommunicationService {
     return this.conversationProvider.listForUser(userId);
   }
 
-  async markConversationRead(conversationId: string, userId: string): Promise<void> {
+  async markConversationRead(
+    conversationId: string,
+    userId: string,
+  ): Promise<void> {
     return this.conversationProvider.markRead(conversationId, userId);
   }
 
-  async startMeeting(meetingId: string): Promise<Meeting> {
-    return this.meetingProvider.start(meetingId);
+  async startMeeting(meetingId: string, userId: string): Promise<Meeting> {
+    return this.meetingProvider.start(meetingId, userId);
   }
 
-  async endMeeting(meetingId: string): Promise<Meeting> {
-    return this.meetingProvider.end(meetingId);
+  async endMeeting(meetingId: string, userId: string): Promise<Meeting> {
+    return this.meetingProvider.end(meetingId, userId);
   }
 
-  async getMeetingForEntity(relatedEntityType: string, relatedEntityId: string): Promise<Meeting> {
-    return this.meetingProvider.findByRelatedEntity(relatedEntityType, relatedEntityId);
+  async getMeetingForEntity(
+    relatedEntityType: string,
+    relatedEntityId: string,
+  ): Promise<Meeting> {
+    return this.meetingProvider.findByRelatedEntity(
+      relatedEntityType,
+      relatedEntityId,
+    );
   }
 
-  async isParticipant(conversationId: string, userId: string): Promise<boolean> {
+  async isParticipant(
+    conversationId: string,
+    userId: string,
+  ): Promise<boolean> {
     return this.conversationProvider.isParticipant(conversationId, userId);
   }
 }

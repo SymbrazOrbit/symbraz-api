@@ -1,5 +1,18 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { CommunicationService } from './communication.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -24,13 +37,17 @@ export class CommunicationController {
   @Get('conversations/:id/messages')
   @ApiOperation({ summary: 'Get message history for a conversation' })
   @ApiOkResponse({ type: Message, isArray: true })
-  listMessages(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+  listMessages(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
     return this.service.listMessages(id, user.id);
   }
 
   @Post('messages')
   @ApiOperation({
-    summary: 'Send a message via REST (fallback, prefer the WebSocket gateway for live delivery)',
+    summary:
+      'Send a message via REST (fallback, prefer the WebSocket gateway for live delivery)',
   })
   @ApiOkResponse({ type: Message })
   sendMessage(@CurrentUser() user: ICurrentUser, @Body() dto: SendMessageDto) {
@@ -39,24 +56,37 @@ export class CommunicationController {
 
   @Patch('conversations/:id/read')
   @ApiOperation({ summary: 'Mark a conversation as read up to now' })
-  markRead(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+  markRead(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
     return this.service.markConversationRead(id, user.id);
   }
 
   @Patch('meetings/:id/start')
   @ApiOperation({
     summary: 'Start a meeting (workspace state only)',
-    description: 'No real WebRTC/media-server integration exists yet, roomReference is a placeholder UUID, not a joinable room.',
+    description:
+      'No real WebRTC/media-server integration exists yet, roomReference is a placeholder UUID, not a joinable room. Only participants of the meeting conversation may start it.',
   })
   @ApiOkResponse({ type: Meeting })
-  startMeeting(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.startMeeting(id);
+  startMeeting(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.startMeeting(id, user.id);
   }
 
   @Patch('meetings/:id/end')
-  @ApiOperation({ summary: 'End a meeting' })
+  @ApiOperation({
+    summary: 'End a meeting',
+    description: 'Only participants of the meeting conversation may end it.',
+  })
   @ApiOkResponse({ type: Meeting })
-  endMeeting(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.endMeeting(id);
+  endMeeting(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.endMeeting(id, user.id);
   }
 }
