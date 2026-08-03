@@ -115,4 +115,4 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   logger.log(`📚 API docs available at: ${await app.getUrl()}/docs`);
 }
-bootstrap();
+void bootstrap();

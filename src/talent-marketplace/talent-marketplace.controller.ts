@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TalentMarketplaceService } from './talent-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -12,6 +12,7 @@ import { Opportunity } from './entities/opportunity.entity';
 import { Proposal } from './entities/proposal.entity';
 import { Contract } from './entities/contract.entity';
 import { Milestone } from './entities/milestone.entity';
+import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 
 @ApiTags('Talent Marketplace')
 @ApiBearerAuth('access-token')
@@ -103,6 +104,8 @@ export class TalentMarketplaceController {
     description: 'Escrow is funded for all milestones immediately, at acceptance, from the employer\'s wallet balance.',
   })
   @ApiOkResponse({ type: Contract })
+  @ApiResponse({ status: 400, type: ErrorResponseDto, description: 'Invalid payload, proposal not shortlisted/submitted, or opportunity not open' })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can accept a proposal' })
   accept(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: AcceptProposalDto) {
     return this.service.acceptProposal(id, user.id, dto);
   }

@@ -32,9 +32,17 @@ export class OpportunityProvider {
 
   async findById(id: string): Promise<Opportunity> {
     const opp = await this.repo.findOne({ where: { id } });
-    if (!opp) 
-        throw new NotFoundException('Opportunity not found');
+    if (!opp) throw new NotFoundException('Opportunity not found');
 
+    return opp;
+  }
+
+  async findOwnedById(
+    id: string,
+    employerUserId: string,
+  ): Promise<Opportunity> {
+    const opp = await this.findById(id);
+    this.assertOwnership(opp, employerUserId);
     return opp;
   }
 
