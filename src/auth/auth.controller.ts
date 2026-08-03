@@ -22,6 +22,9 @@ import { AuthTokensResponseDto } from './dtos/auth-tokens-response.dto';
 import { ErrorResponseDto } from 'src/common/dtos/error-response.dto';
 import { LoginDto } from './dtos/login.dto';
 import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import { Throttle } from '@nestjs/throttler';
+
+const AUTH_THROTTLE = { default: { ttl: 60_000, limit: 5 } };
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -29,6 +32,7 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Public()
+  @Throttle(AUTH_THROTTLE)
   @Post('register')
   @ApiOperation({
     summary: 'Register a new account',
@@ -47,11 +51,17 @@ export class AuthController {
     description: 'Validation failed',
     type: ErrorResponseDto,
   })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many requests, slow down',
+    type: ErrorResponseDto,
+  })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   @Public()
+  @Throttle(AUTH_THROTTLE)
   @HttpCode(HttpStatus.OK)
   @Post('login')
   @ApiOperation({ summary: 'Log in with email and password' })
@@ -59,6 +69,11 @@ export class AuthController {
   @ApiResponse({
     status: 401,
     description: 'Invalid credentials, or account cannot sign in',
+    type: ErrorResponseDto,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many requests, slow down',
     type: ErrorResponseDto,
   })
   login(@Body() dto: LoginDto) {
