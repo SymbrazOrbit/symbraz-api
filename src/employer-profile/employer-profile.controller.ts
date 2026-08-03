@@ -1,5 +1,10 @@
 import { Body, Controller, Get, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { EmployerProfileService } from './employer-profile.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -37,7 +42,11 @@ export class EmployerProfileController {
   @ApiOperation({
     summary: "Update the current user's employer profile",
     description:
-      'No ownership/membership check on organizationId yet, see README.',
+      'Setting organizationId requires the caller to be an active member of that organization; otherwise a 403 is returned.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'You are not an active member of this organization',
   })
   @ApiStandardResponse(EmployerProfile)
   updateMyProfile(

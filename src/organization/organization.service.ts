@@ -77,6 +77,13 @@ export class OrganizationService {
     return this.memberProvider.listByOrganization(organizationId);
   }
 
+  async findMembership(
+    organizationId: string,
+    userId: string,
+  ): Promise<OrganizationMember | null> {
+    return this.memberProvider.findMembership(organizationId, userId);
+  }
+
   async submitVerificationDocument(
     organizationId: string,
     dto: SubmitVerificationDocumentDto,
