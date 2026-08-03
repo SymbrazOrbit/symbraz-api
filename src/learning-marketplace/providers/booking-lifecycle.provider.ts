@@ -158,6 +158,46 @@ export class BookingLifecycleProvider {
     return this.bookingRepository.save(booking);
   }
 
+  async resolveDispute(
+    id: string,
+    targetStatus: BookingStatus,
+    notes?: string,
+  ): Promise<Booking> {
+    const booking = await this.findById(id);
+
+    if (
+      targetStatus !== BookingStatus.COMPLETED &&
+      targetStatus !== BookingStatus.CANCELLED
+    ) {
+      throw new BadRequestException(
+        'Dispute resolution must complete or cancel the booking',
+      );
+    }
+
+    if (booking.status === targetStatus) {
+      return booking;
+    }
+
+    if (
+      booking.status === BookingStatus.COMPLETED ||
+      booking.status === BookingStatus.CANCELLED
+    ) {
+      throw new BadRequestException(
+        'Booking is already completed or cancelled',
+      );
+    }
+
+    if (targetStatus === BookingStatus.COMPLETED) {
+      booking.completedAt = new Date();
+    } else {
+      booking.cancelledAt = new Date();
+      booking.cancellationReason = notes ?? null;
+    }
+
+    booking.status = targetStatus;
+    return this.bookingRepository.save(booking);
+  }
+
   async listForUser(userId: string): Promise<Booking[]> {
     return this.bookingRepository
       .createQueryBuilder('booking')

@@ -98,4 +98,84 @@ describe('BookingLifecycleProvider', () => {
       );
     });
   });
+
+  describe('resolveDispute', () => {
+    function disputedBooking(): Booking {
+      return bookingWith({ status: BookingStatus.DISPUTED });
+    }
+
+    it('completes a disputed booking when resolved to COMPLETED', async () => {
+      const current = disputedBooking();
+      bookingRepo.findOne.mockResolvedValue(current);
+
+      const result = await provider.resolveDispute(
+        BOOKING_ID,
+        BookingStatus.COMPLETED,
+        'Work was delivered',
+      );
+
+      expect(result.status).toBe(BookingStatus.COMPLETED);
+      expect(result.completedAt).toBeInstanceOf(Date);
+      expect(bookingRepo.save).toHaveBeenCalledWith(current);
+    });
+
+    it('cancels a disputed booking and records the reason when resolved to CANCELLED', async () => {
+      const current = disputedBooking();
+      bookingRepo.findOne.mockResolvedValue(current);
+
+      const result = await provider.resolveDispute(
+        BOOKING_ID,
+        BookingStatus.CANCELLED,
+        'Session was not delivered',
+      );
+
+      expect(result.status).toBe(BookingStatus.CANCELLED);
+      expect(result.cancelledAt).toBeInstanceOf(Date);
+      expect(result.cancellationReason).toBe('Session was not delivered');
+      expect(bookingRepo.save).toHaveBeenCalledWith(current);
+    });
+
+    it('rejects a target status that is not a resolution outcome', async () => {
+      bookingRepo.findOne.mockResolvedValue(disputedBooking());
+
+      await expect(
+        provider.resolveDispute(BOOKING_ID, BookingStatus.CONFIRMED),
+      ).rejects.toThrow(BadRequestException);
+      expect(bookingRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('is a no-op when the booking already has the target status', async () => {
+      bookingRepo.findOne.mockResolvedValue(
+        bookingWith({ status: BookingStatus.COMPLETED }),
+      );
+
+      const result = await provider.resolveDispute(
+        BOOKING_ID,
+        BookingStatus.COMPLETED,
+      );
+
+      expect(result.status).toBe(BookingStatus.COMPLETED);
+      expect(bookingRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('refuses to regress a completed booking to CANCELLED', async () => {
+      bookingRepo.findOne.mockResolvedValue(
+        bookingWith({ status: BookingStatus.COMPLETED }),
+      );
+
+      await expect(
+        provider.resolveDispute(BOOKING_ID, BookingStatus.CANCELLED),
+      ).rejects.toThrow(BadRequestException);
+      expect(bookingRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('propagates when the booking is not found', async () => {
+      bookingRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        provider.resolveDispute('missing-booking', BookingStatus.COMPLETED),
+      ).rejects.toThrow('Booking not found');
+      expect(bookingRepo.save).not.toHaveBeenCalled();
+    });
+  });
 });

@@ -16,21 +16,44 @@ import { MilestoneProvider } from '../talent-marketplace/providers/milestone.pro
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
 import { DisputeRelatedEntityType } from './enums/dispute-related-entity-type.enum';
 import { DisputeCategory } from './enums/dispute-category.enum';
+import { DisputeResolution } from './enums/dispute-resolution.enum';
 import { Dispute } from './entities/dispute.entity';
 import { Booking } from '../learning-marketplace/entities/booking.entity';
+import { BookingStatus } from '../learning-marketplace/enums/booking-status.enum';
 import { Contract } from '../talent-marketplace/entities/contract.entity';
 import { Milestone } from '../talent-marketplace/entities/milestone.entity';
+import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowHold } from '../wallet/entities/escrow-hold.entity';
+import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
 
-describe('AdminService createDispute party validation', () => {
+describe('AdminService dispute handling', () => {
   let service: AdminService;
 
+  const auditLogProvider = {
+    record: jest.fn<(entry: object) => Promise<unknown>>(),
+  };
   const disputeProvider = {
     create: jest.fn<(data: Partial<Dispute>) => Promise<Dispute>>(),
+    resolve:
+      jest.fn<
+        (
+          id: string,
+          resolution: DisputeResolution,
+          notes: string,
+        ) => Promise<Dispute>
+      >(),
   };
   const bookingLifecycleProvider = {
     assertPartyToBooking:
       jest.fn<(id: string, userId: string) => Promise<Booking>>(),
+    resolveDispute:
+      jest.fn<
+        (
+          id: string,
+          targetStatus: BookingStatus,
+          notes?: string,
+        ) => Promise<Booking>
+      >(),
   };
   const contractProvider = {
     assertPartyToContract:
@@ -39,9 +62,19 @@ describe('AdminService createDispute party validation', () => {
   const milestoneProvider = {
     assertBelongsToContract:
       jest.fn<(id: string, contractId: string) => Promise<Milestone>>(),
+    resolveDispute:
+      jest.fn<
+        (id: string, targetStatus: MilestoneStatus) => Promise<Milestone>
+      >(),
   };
   const walletService = {
     getEscrowHold: jest.fn<(id: string) => Promise<EscrowHold>>(),
+    releaseEscrow:
+      jest.fn<
+        (id: string, trigger: EscrowReleaseTrigger) => Promise<EscrowHold>
+      >(),
+    refundEscrow:
+      jest.fn<(id: string, reason?: string) => Promise<EscrowHold>>(),
   };
 
   beforeEach(async () => {
@@ -55,7 +88,7 @@ describe('AdminService createDispute party validation', () => {
       providers: [
         AdminService,
         { provide: AdminAssignmentProvider, useValue: {} },
-        { provide: AuditLogProvider, useValue: {} },
+        { provide: AuditLogProvider, useValue: auditLogProvider },
         { provide: DisputeProvider, useValue: disputeProvider },
         { provide: UserService, useValue: {} },
         { provide: WalletService, useValue: walletService },
@@ -299,6 +332,255 @@ describe('AdminService createDispute party validation', () => {
       ).rejects.toThrow(BadRequestException);
       expect(milestoneProvider.assertBelongsToContract).not.toHaveBeenCalled();
       expect(disputeProvider.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('resolveDispute reconciliation', () => {
+    function resolvedDispute(
+      overrides: Partial<Dispute> = {},
+    ): Partial<Dispute> {
+      return {
+        id: 'dispute-1',
+        raisedByUserId: 'learner-1',
+        category: DisputeCategory.SESSION,
+        relatedEntityType: DisputeRelatedEntityType.BOOKING,
+        relatedEntityId: 'booking-1',
+        escrowHoldId: 'hold-1',
+        evidence: 'Session was not delivered as scheduled.',
+        ...overrides,
+      };
+    }
+
+    beforeEach(() => {
+      walletService.releaseEscrow.mockResolvedValue({
+        id: 'hold-1',
+        relatedEntityType: 'milestone',
+        relatedEntityId: 'milestone-1',
+      });
+      walletService.refundEscrow.mockResolvedValue({
+        id: 'hold-1',
+        relatedEntityType: 'milestone',
+        relatedEntityId: 'milestone-1',
+      });
+    });
+
+    it('releases escrow and completes the booking when resolved to the payee', async () => {
+      disputeProvider.resolve.mockResolvedValue(resolvedDispute());
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.RELEASE_TO_PAYEE,
+        'Work was delivered',
+        'admin-1',
+      );
+
+      expect(disputeProvider.resolve).toHaveBeenCalledWith(
+        'dispute-1',
+        DisputeResolution.RELEASE_TO_PAYEE,
+        'Work was delivered',
+      );
+      expect(walletService.releaseEscrow).toHaveBeenCalledWith(
+        'hold-1',
+        EscrowReleaseTrigger.ADMIN_RESOLUTION,
+      );
+      expect(walletService.refundEscrow).not.toHaveBeenCalled();
+      expect(bookingLifecycleProvider.resolveDispute).toHaveBeenCalledWith(
+        'booking-1',
+        BookingStatus.COMPLETED,
+        'Work was delivered',
+      );
+    });
+
+    it('refunds escrow and cancels the booking when resolved to the payer', async () => {
+      disputeProvider.resolve.mockResolvedValue(resolvedDispute());
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.REFUND_TO_PAYER,
+        'Session was not delivered',
+        'admin-1',
+      );
+
+      expect(walletService.refundEscrow).toHaveBeenCalledWith(
+        'hold-1',
+        'Session was not delivered',
+      );
+      expect(walletService.releaseEscrow).not.toHaveBeenCalled();
+      expect(bookingLifecycleProvider.resolveDispute).toHaveBeenCalledWith(
+        'booking-1',
+        BookingStatus.CANCELLED,
+        'Session was not delivered',
+      );
+    });
+
+    it('still reconciles the booking when no escrow hold is attached', async () => {
+      disputeProvider.resolve.mockResolvedValue(
+        resolvedDispute({ escrowHoldId: null }),
+      );
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.RELEASE_TO_PAYEE,
+        'Work was delivered',
+        'admin-1',
+      );
+
+      expect(walletService.releaseEscrow).not.toHaveBeenCalled();
+      expect(walletService.refundEscrow).not.toHaveBeenCalled();
+      expect(bookingLifecycleProvider.resolveDispute).toHaveBeenCalledWith(
+        'booking-1',
+        BookingStatus.COMPLETED,
+        'Work was delivered',
+      );
+    });
+
+    it('releases escrow and pays the linked milestone for a contract dispute', async () => {
+      disputeProvider.resolve.mockResolvedValue(
+        resolvedDispute({
+          category: DisputeCategory.CONTRACT,
+          relatedEntityType: DisputeRelatedEntityType.CONTRACT,
+          relatedEntityId: 'contract-1',
+        }),
+      );
+      walletService.getEscrowHold.mockResolvedValue({
+        id: 'hold-1',
+        relatedEntityType: 'milestone',
+        relatedEntityId: 'milestone-1',
+      });
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.RELEASE_TO_PAYEE,
+        'Deliverables accepted',
+        'admin-1',
+      );
+
+      expect(walletService.releaseEscrow).toHaveBeenCalledWith(
+        'hold-1',
+        EscrowReleaseTrigger.ADMIN_RESOLUTION,
+      );
+      expect(walletService.getEscrowHold).toHaveBeenCalledWith('hold-1');
+      expect(milestoneProvider.resolveDispute).toHaveBeenCalledWith(
+        'milestone-1',
+        MilestoneStatus.PAID,
+      );
+      expect(bookingLifecycleProvider.resolveDispute).not.toHaveBeenCalled();
+    });
+
+    it('refunds escrow and cancels the linked milestone for a contract dispute', async () => {
+      disputeProvider.resolve.mockResolvedValue(
+        resolvedDispute({
+          category: DisputeCategory.CONTRACT,
+          relatedEntityType: DisputeRelatedEntityType.CONTRACT,
+          relatedEntityId: 'contract-1',
+        }),
+      );
+      walletService.getEscrowHold.mockResolvedValue({
+        id: 'hold-1',
+        relatedEntityType: 'milestone',
+        relatedEntityId: 'milestone-1',
+      });
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.REFUND_TO_PAYER,
+        'Deliverables rejected',
+        'admin-1',
+      );
+
+      expect(walletService.refundEscrow).toHaveBeenCalledWith(
+        'hold-1',
+        'Deliverables rejected',
+      );
+      expect(milestoneProvider.resolveDispute).toHaveBeenCalledWith(
+        'milestone-1',
+        MilestoneStatus.CANCELLED,
+      );
+    });
+
+    it('skips milestone reconciliation when a contract dispute has no escrow', async () => {
+      disputeProvider.resolve.mockResolvedValue(
+        resolvedDispute({
+          category: DisputeCategory.CONTRACT,
+          relatedEntityType: DisputeRelatedEntityType.CONTRACT,
+          relatedEntityId: 'contract-1',
+          escrowHoldId: null,
+        }),
+      );
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.REFUND_TO_PAYER,
+        'Deliverables rejected',
+        'admin-1',
+      );
+
+      expect(walletService.getEscrowHold).not.toHaveBeenCalled();
+      expect(milestoneProvider.resolveDispute).not.toHaveBeenCalled();
+    });
+
+    it('rejects an escrow hold that is not linked to a milestone', async () => {
+      disputeProvider.resolve.mockResolvedValue(
+        resolvedDispute({
+          category: DisputeCategory.CONTRACT,
+          relatedEntityType: DisputeRelatedEntityType.CONTRACT,
+          relatedEntityId: 'contract-1',
+        }),
+      );
+      walletService.getEscrowHold.mockResolvedValue({
+        id: 'hold-1',
+        relatedEntityType: 'booking',
+        relatedEntityId: 'booking-1',
+      });
+
+      await expect(
+        service.resolveDispute(
+          'dispute-1',
+          DisputeResolution.RELEASE_TO_PAYEE,
+          'Deliverables accepted',
+          'admin-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(milestoneProvider.resolveDispute).not.toHaveBeenCalled();
+    });
+
+    it('propagates when the dispute is already resolved', async () => {
+      disputeProvider.resolve.mockRejectedValue(
+        new BadRequestException('Dispute already resolved'),
+      );
+
+      await expect(
+        service.resolveDispute(
+          'dispute-1',
+          DisputeResolution.RELEASE_TO_PAYEE,
+          'Work was delivered',
+          'admin-1',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(walletService.releaseEscrow).not.toHaveBeenCalled();
+      expect(bookingLifecycleProvider.resolveDispute).not.toHaveBeenCalled();
+    });
+
+    it('records the resolution in the audit trail', async () => {
+      disputeProvider.resolve.mockResolvedValue(resolvedDispute());
+
+      await service.resolveDispute(
+        'dispute-1',
+        DisputeResolution.RELEASE_TO_PAYEE,
+        'Work was delivered',
+        'admin-1',
+      );
+
+      expect(auditLogProvider.record).toHaveBeenCalledWith({
+        actorUserId: 'admin-1',
+        action: 'dispute_resolved',
+        targetType: 'dispute',
+        targetId: 'dispute-1',
+        after: {
+          resolution: DisputeResolution.RELEASE_TO_PAYEE,
+          notes: 'Work was delivered',
+        },
+      });
     });
   });
 });
