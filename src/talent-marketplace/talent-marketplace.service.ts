@@ -53,15 +53,18 @@ export class TalentMarketplaceService {
   submitProposal(opportunityId: string, expertUserId: string, dto: CreateProposalDto) {
     return this.proposalProvider.create(opportunityId, expertUserId, dto);
   }
-  shortlistProposal(id: string) {
+  async shortlistProposal(id: string, callerUserId: string) {
+    await this.assertProposalEmployer(id, callerUserId);
     return this.proposalProvider.setStatus(id, ProposalStatus.SHORTLISTED, [ProposalStatus.SUBMITTED]);
   }
-  rejectProposal(id: string) {
+  async rejectProposal(id: string, callerUserId: string) {
+    await this.assertProposalEmployer(id, callerUserId);
     return this.proposalProvider.setStatus(id, ProposalStatus.REJECTED, [
       ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
     ]);
   }
-  requestProposalRevision(id: string) {
+  async requestProposalRevision(id: string, callerUserId: string) {
+    await this.assertProposalEmployer(id, callerUserId);
     return this.proposalProvider.setStatus(id, ProposalStatus.REVISION_REQUESTED, [
       ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
     ]);
@@ -69,7 +72,8 @@ export class TalentMarketplaceService {
   withdrawProposal(id: string, expertUserId: string) {
     return this.proposalProvider.withdraw(id, expertUserId);
   }
-  listProposalsForOpportunity(opportunityId: string) {
+  async listProposalsForOpportunity(opportunityId: string, callerUserId: string) {
+    await this.opportunityProvider.findOwnedById(opportunityId, callerUserId);
     return this.proposalProvider.listByOpportunity(opportunityId);
   }
   listMyProposals(expertUserId: string) {
@@ -202,5 +206,13 @@ export class TalentMarketplaceService {
     if (!allowed(contract)) {
       throw new ForbiddenException(errorMessage);
     }
+  }
+
+  private async assertProposalEmployer(
+    proposalId: string,
+    callerUserId: string,
+  ): Promise<void> {
+    const proposal = await this.proposalProvider.findById(proposalId);
+    await this.opportunityProvider.findOwnedById(proposal.opportunityId, callerUserId);
   }
 }
