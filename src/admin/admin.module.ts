@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AdminAssignment } from './entities/admin-assignment.entity';
 import { AuditLog } from './entities/audit-log.entity';
@@ -16,7 +16,7 @@ import { WalletModule } from '../wallet/wallet.module';
   imports: [
     TypeOrmModule.forFeature([AdminAssignment, AuditLog, Dispute]),
     UserModule,
-    WalletModule,
+    forwardRef(() => WalletModule),
   ],
   controllers: [AdminController],
   providers: [
