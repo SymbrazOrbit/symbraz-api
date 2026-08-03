@@ -69,8 +69,9 @@ export class TalentMarketplaceController {
   @Get('opportunities/:id/proposals')
   @ApiOperation({ summary: 'List proposals for an opportunity (employer view)' })
   @ApiOkResponse({ type: Proposal, isArray: true })
-  listProposals(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.listProposalsForOpportunity(id);
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can list its proposals' })
+  listProposals(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.listProposalsForOpportunity(id, user.id);
   }
 
   @Get('proposals/me')
@@ -79,18 +80,27 @@ export class TalentMarketplaceController {
   }
 
   @Patch('proposals/:id/shortlist')
-  shortlist(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.shortlistProposal(id);
+  @ApiOperation({ summary: 'Shortlist a proposal (opportunity owner)' })
+  @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can shortlist a proposal' })
+  shortlist(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.shortlistProposal(id, user.id);
   }
 
   @Patch('proposals/:id/reject')
-  reject(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.rejectProposal(id);
+  @ApiOperation({ summary: 'Reject a proposal (opportunity owner)' })
+  @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can reject a proposal' })
+  reject(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.rejectProposal(id, user.id);
   }
 
   @Patch('proposals/:id/request-revision')
-  requestRevision(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.requestProposalRevision(id);
+  @ApiOperation({ summary: 'Request a revision on a proposal (opportunity owner)' })
+  @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can request a revision' })
+  requestRevision(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.requestProposalRevision(id, user.id);
   }
 
   @Patch('proposals/:id/withdraw')

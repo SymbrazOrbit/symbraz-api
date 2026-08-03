@@ -29,6 +29,7 @@ describe('TalentMarketplaceService', () => {
   let proposalProvider: {
     findById: jest.Mock;
     setStatus: jest.Mock;
+    listByOpportunity: jest.Mock;
   };
   let contractProvider: {
     create: jest.Mock;
@@ -86,6 +87,7 @@ describe('TalentMarketplaceService', () => {
     proposalProvider = {
       findById: jest.fn(),
       setStatus: jest.fn(),
+      listByOpportunity: jest.fn(),
     };
     contractProvider = {
       create: jest.fn(),
@@ -323,6 +325,145 @@ describe('TalentMarketplaceService', () => {
       const byEmployer = await service.disputeMilestone(milestone.id, employerId);
       expect(byEmployer.status).toBe(MilestoneStatus.DISPUTED);
       expect(milestoneProvider.dispute).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('proposal ownership checks', () => {
+    const employerId = 'employer-owner';
+    const strangerId = 'stranger-1';
+
+    const ownedOpportunity = {
+      id: 'opportunity-1',
+      employerUserId: employerId,
+    } as Opportunity;
+
+    const ownedProposal = {
+      id: 'proposal-1',
+      opportunityId: ownedOpportunity.id,
+      expertUserId: 'expert-1',
+      status: ProposalStatus.SUBMITTED,
+    } as Proposal;
+
+    beforeEach(() => {
+      proposalProvider.findById.mockResolvedValue(ownedProposal);
+      opportunityProvider.findOwnedById.mockResolvedValue(ownedOpportunity);
+    });
+
+    it('listProposalsForOpportunity: throws ForbiddenException for a non-owner and does not list', async () => {
+      opportunityProvider.findOwnedById.mockRejectedValue(
+        new ForbiddenException('You do not own this opportunity'),
+      );
+
+      await expect(
+        service.listProposalsForOpportunity(ownedOpportunity.id, strangerId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(proposalProvider.listByOpportunity).not.toHaveBeenCalled();
+    });
+
+    it('listProposalsForOpportunity: returns proposals for the owner', async () => {
+      proposalProvider.listByOpportunity.mockResolvedValue([ownedProposal]);
+
+      const result = await service.listProposalsForOpportunity(
+        ownedOpportunity.id,
+        employerId,
+      );
+
+      expect(opportunityProvider.findOwnedById).toHaveBeenCalledWith(
+        ownedOpportunity.id,
+        employerId,
+      );
+      expect(proposalProvider.listByOpportunity).toHaveBeenCalledWith(
+        ownedOpportunity.id,
+      );
+      expect(result).toEqual([ownedProposal]);
+    });
+
+    it('shortlistProposal: throws ForbiddenException for a non-owner', async () => {
+      opportunityProvider.findOwnedById.mockRejectedValue(
+        new ForbiddenException('You do not own this opportunity'),
+      );
+
+      await expect(
+        service.shortlistProposal(ownedProposal.id, strangerId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(proposalProvider.setStatus).not.toHaveBeenCalled();
+    });
+
+    it('shortlistProposal: owner shortlists a submitted proposal', async () => {
+      proposalProvider.setStatus.mockResolvedValue({
+        ...ownedProposal,
+        status: ProposalStatus.SHORTLISTED,
+      });
+
+      const result = await service.shortlistProposal(ownedProposal.id, employerId);
+
+      expect(proposalProvider.setStatus).toHaveBeenCalledWith(
+        ownedProposal.id,
+        ProposalStatus.SHORTLISTED,
+        [ProposalStatus.SUBMITTED],
+      );
+      expect(result.status).toBe(ProposalStatus.SHORTLISTED);
+    });
+
+    it('rejectProposal: throws ForbiddenException for a non-owner', async () => {
+      opportunityProvider.findOwnedById.mockRejectedValue(
+        new ForbiddenException('You do not own this opportunity'),
+      );
+
+      await expect(
+        service.rejectProposal(ownedProposal.id, strangerId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(proposalProvider.setStatus).not.toHaveBeenCalled();
+    });
+
+    it('rejectProposal: owner rejects a submitted proposal', async () => {
+      proposalProvider.setStatus.mockResolvedValue({
+        ...ownedProposal,
+        status: ProposalStatus.REJECTED,
+      });
+
+      const result = await service.rejectProposal(ownedProposal.id, employerId);
+
+      expect(proposalProvider.setStatus).toHaveBeenCalledWith(
+        ownedProposal.id,
+        ProposalStatus.REJECTED,
+        [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
+      );
+      expect(result.status).toBe(ProposalStatus.REJECTED);
+    });
+
+    it('requestProposalRevision: throws ForbiddenException for a non-owner', async () => {
+      opportunityProvider.findOwnedById.mockRejectedValue(
+        new ForbiddenException('You do not own this opportunity'),
+      );
+
+      await expect(
+        service.requestProposalRevision(ownedProposal.id, strangerId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(proposalProvider.setStatus).not.toHaveBeenCalled();
+    });
+
+    it('requestProposalRevision: owner requests a revision on a submitted proposal', async () => {
+      proposalProvider.setStatus.mockResolvedValue({
+        ...ownedProposal,
+        status: ProposalStatus.REVISION_REQUESTED,
+      });
+
+      const result = await service.requestProposalRevision(
+        ownedProposal.id,
+        employerId,
+      );
+
+      expect(proposalProvider.setStatus).toHaveBeenCalledWith(
+        ownedProposal.id,
+        ProposalStatus.REVISION_REQUESTED,
+        [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
+      );
+      expect(result.status).toBe(ProposalStatus.REVISION_REQUESTED);
     });
   });
 });
