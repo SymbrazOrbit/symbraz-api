@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Milestone } from '../entities/milestone.entity';
@@ -6,9 +10,19 @@ import { MilestoneStatus } from '../enums/milestone-status.enum';
 
 @Injectable()
 export class MilestoneProvider {
-  constructor(@InjectRepository(Milestone) private readonly repo: Repository<Milestone>) {}
+  constructor(
+    @InjectRepository(Milestone) private readonly repo: Repository<Milestone>,
+  ) {}
 
-  async createMany(contractId: string, milestones: { title: string; description: string; amount: string; dueDate?: string }[]): Promise<Milestone[]> {
+  async createMany(
+    contractId: string,
+    milestones: {
+      title: string;
+      description: string;
+      amount: string;
+      dueDate?: string;
+    }[],
+  ): Promise<Milestone[]> {
     const entities = milestones.map((m) =>
       this.repo.create({
         contractId,
@@ -30,6 +44,21 @@ export class MilestoneProvider {
   async findById(id: string): Promise<Milestone> {
     const milestone = await this.repo.findOne({ where: { id } });
     if (!milestone) throw new NotFoundException('Milestone not found');
+    return milestone;
+  }
+
+  async assertBelongsToContract(
+    id: string,
+    contractId: string,
+  ): Promise<Milestone> {
+    const milestone = await this.findById(id);
+
+    if (milestone.contractId !== contractId) {
+      throw new BadRequestException(
+        'Milestone does not belong to the referenced contract',
+      );
+    }
+
     return milestone;
   }
 
@@ -66,6 +95,9 @@ export class MilestoneProvider {
 
   async allPaid(contractId: string): Promise<boolean> {
     const milestones = await this.listByContract(contractId);
-    return milestones.length > 0 && milestones.every((m) => m.status === MilestoneStatus.PAID);
+    return (
+      milestones.length > 0 &&
+      milestones.every((m) => m.status === MilestoneStatus.PAID)
+    );
   }
 }

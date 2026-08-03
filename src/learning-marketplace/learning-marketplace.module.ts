@@ -27,6 +27,6 @@ import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
     BookingLifecycleProvider,
     RequireVerifiedGuard,
   ],
-  exports: [LearningMarketplaceService],
+  exports: [LearningMarketplaceService, BookingLifecycleProvider],
 })
 export class LearningMarketplaceModule {}

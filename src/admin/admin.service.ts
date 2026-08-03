@@ -1,14 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { AdminAssignmentProvider } from './providers/admin-assignment.provider';
 import { AuditLogProvider } from './providers/audit-log.provider';
 import { DisputeProvider } from './providers/dispute.provider';
 import { UserService } from '../user/user.service';
 import { WalletService } from '../wallet/wallet.service';
+import { BookingLifecycleProvider } from '../learning-marketplace/providers/booking-lifecycle.provider';
+import { ContractProvider } from '../talent-marketplace/providers/contract.provider';
+import { MilestoneProvider } from '../talent-marketplace/providers/milestone.provider';
 import { AdminRole } from './enums/admin-role.enum';
 import { UserStatus } from '../common/enums/user-status.enum';
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
+import { DisputeRelatedEntityType } from './enums/dispute-related-entity-type.enum';
 import { DisputeResolution } from './enums/dispute-resolution.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+
+const MILESTONE_RELATED_ENTITY_TYPE = 'milestone';
 
 @Injectable()
 export class AdminService {
@@ -18,6 +24,9 @@ export class AdminService {
     private readonly disputeProvider: DisputeProvider,
     private readonly userService: UserService,
     private readonly walletService: WalletService,
+    private readonly bookingLifecycleProvider: BookingLifecycleProvider,
+    private readonly contractProvider: ContractProvider,
+    private readonly milestoneProvider: MilestoneProvider,
   ) {}
 
   async assignAdminRole(userId: string, role: AdminRole, assignedBy: string) {
@@ -81,8 +90,75 @@ export class AdminService {
     return this.auditLogProvider.listForTarget(targetType, targetId);
   }
 
-  createDispute(raisedByUserId: string, dto: CreateDisputeDto) {
+  async createDispute(raisedByUserId: string, dto: CreateDisputeDto) {
+    await this.assertCallerIsPartyToRelatedEntity(raisedByUserId, dto);
     return this.disputeProvider.create({ raisedByUserId, ...dto });
+  }
+
+  private async assertCallerIsPartyToRelatedEntity(
+    userId: string,
+    dto: CreateDisputeDto,
+  ): Promise<void> {
+    switch (dto.relatedEntityType) {
+      case DisputeRelatedEntityType.BOOKING:
+        await this.assertBookingParty(
+          userId,
+          dto.relatedEntityId,
+          dto.escrowHoldId,
+        );
+        return;
+      case DisputeRelatedEntityType.CONTRACT:
+        await this.assertContractParty(
+          userId,
+          dto.relatedEntityId,
+          dto.escrowHoldId,
+        );
+        return;
+      default:
+        throw new BadRequestException(
+          'Unsupported dispute related entity type',
+        );
+    }
+  }
+
+  private async assertBookingParty(
+    userId: string,
+    bookingId: string,
+    escrowHoldId?: string,
+  ): Promise<void> {
+    const booking = await this.bookingLifecycleProvider.assertPartyToBooking(
+      bookingId,
+      userId,
+    );
+
+    if (escrowHoldId && booking.escrowHoldId !== escrowHoldId) {
+      throw new BadRequestException(
+        'Escrow hold does not belong to the referenced booking',
+      );
+    }
+  }
+
+  private async assertContractParty(
+    userId: string,
+    contractId: string,
+    escrowHoldId?: string,
+  ): Promise<void> {
+    await this.contractProvider.assertPartyToContract(contractId, userId);
+
+    if (escrowHoldId) {
+      const hold = await this.walletService.getEscrowHold(escrowHoldId);
+
+      if (hold.relatedEntityType !== MILESTONE_RELATED_ENTITY_TYPE) {
+        throw new BadRequestException(
+          'Escrow hold is not linked to a milestone of the referenced contract',
+        );
+      }
+
+      await this.milestoneProvider.assertBelongsToContract(
+        hold.relatedEntityId,
+        contractId,
+      );
+    }
   }
 
   async assignDispute(disputeId: string, adminId: string) {
