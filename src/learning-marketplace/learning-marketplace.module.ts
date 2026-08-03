@@ -9,6 +9,8 @@ import { BookingLifecycleProvider } from './providers/booking-lifecycle.provider
 import { TutorProfileModule } from '../tutor-profile/tutor-profile.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { CommunicationModule } from 'src/communication/communication.module';
+import { UserModule } from '../user/user.module';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 
 @Module({
   imports: [
@@ -16,12 +18,14 @@ import { CommunicationModule } from 'src/communication/communication.module';
     TutorProfileModule,
     WalletModule,
     CommunicationModule,
+    UserModule,
   ],
   controllers: [LearningMarketplaceController],
   providers: [
     LearningMarketplaceService,
     ServiceListingProvider,
     BookingLifecycleProvider,
+    RequireVerifiedGuard,
   ],
   exports: [LearningMarketplaceService],
 })

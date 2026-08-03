@@ -20,6 +20,7 @@ import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { PlatformRoleGuard } from '../admin/guards/platform-role.guard';
 import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorator';
 import { AdminRole } from '../admin/enums/admin-role.enum';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { InitiateDepositDto } from './dtos/initiate-deposit.dto';
 import { ConfirmDepositDto } from './dtos/confirm-deposit.dto';
 import { RequestWithdrawalDto } from './dtos/request-withdrawal.dto';
@@ -80,11 +81,17 @@ export class WalletController {
     });
   }
 
+  @UseGuards(RequireVerifiedGuard)
   @Post('me/deposits/initiate')
   @ApiOperation({
     summary: 'Initiate a deposit',
     description:
       'Creates a PENDING transaction and resolves which gateway (Paystack/Stripe) would handle it. Does not credit the balance yet.',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Email and phone verification are required to perform this action',
   })
   @ApiStandardResponse(WalletTransaction, 201)
   initiateDeposit(
@@ -120,11 +127,17 @@ export class WalletController {
     );
   }
 
+  @UseGuards(RequireVerifiedGuard)
   @Post('me/withdrawals/request')
   @ApiOperation({
     summary: 'Request a withdrawal',
     description:
       'Debits balance immediately into a pending state, funds are not spendable again unless the withdrawal fails.',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Email and phone verification are required to perform this action',
   })
   @ApiStandardResponse(WalletTransaction, 201)
   requestWithdrawal(
@@ -161,9 +174,15 @@ export class WalletController {
     );
   }
 
+  @UseGuards(RequireVerifiedGuard)
   @Post('me/transfers')
   @ApiOperation({
     summary: 'Transfer funds internally to another user, same currency',
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Email and phone verification are required to perform this action',
   })
   // @ApiStandardResponse(TransferResultDto, 201)
   transfer(@CurrentUser() user: ICurrentUser, @Body() dto: TransferFundsDto) {

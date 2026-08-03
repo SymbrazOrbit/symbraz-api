@@ -14,6 +14,7 @@ import { GatewayRoutingProvider } from './providers/gateway-routing.provider';
 import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
 import { UserModule } from '../user/user.module';
 import { AdminModule } from '../admin/admin.module';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { AdminModule } from '../admin/admin.module';
     EscrowProvider,
     GatewayRoutingProvider,
     GatewayWebhookProvider,
+    RequireVerifiedGuard,
   ],
   exports: [WalletService],
 })
