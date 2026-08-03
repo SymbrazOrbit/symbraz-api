@@ -10,6 +10,7 @@ import { ServiceListing } from './entities/service-listing.entity';
 import { Booking } from './entities/booking.entity';
 import { ServiceStatus } from './enums/service-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { CommunicationService } from 'src/communication/communication.service';
 
 // TODO: replace with Admin-configurable, per-category commission once the
 // Admin module exists (FRD section 6: "Configurable % by administrator, can
@@ -23,6 +24,7 @@ export class LearningMarketplaceService {
     private readonly bookingProvider: BookingLifecycleProvider,
     private readonly tutorProfileService: TutorProfileService,
     private readonly walletService: WalletService,
+    private readonly communicationService: CommunicationService,
   ) {}
 
   async createListing(
@@ -114,6 +116,12 @@ export class LearningMarketplaceService {
       relatedEntityType: 'booking',
       relatedEntityId: booking.id,
     });
+
+    await this.communicationService.createWorkspaceForEntity(
+      'booking',
+      booking.id,
+      [learnerUserId, listing.tutorUserId],
+    );
 
     return this.bookingProvider.attachEscrowHold(booking.id, escrowHold.id);
   }

@@ -1,0 +1,95 @@
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Opportunity } from '../entities/opportunity.entity';
+import { OpportunityStatus } from '../enums/opportunity-status.enum';
+import { CreateOpportunityDto } from '../dtos/create-opportunity.dto';
+import { UpdateOpportunityDto } from '../dtos/update-opportunity.dto';
+
+@Injectable()
+export class OpportunityProvider {
+  constructor(
+    @InjectRepository(Opportunity)
+    private readonly repo: Repository<Opportunity>,
+  ) {}
+
+  async create(
+    employerUserId: string,
+    dto: CreateOpportunityDto,
+  ): Promise<Opportunity> {
+    const opp = this.repo.create({
+      ...dto,
+      employerUserId,
+      status: OpportunityStatus.DRAFT,
+    });
+    
+    return this.repo.save(opp);
+  }
+
+  async findById(id: string): Promise<Opportunity> {
+    const opp = await this.repo.findOne({ where: { id } });
+    if (!opp) 
+        throw new NotFoundException('Opportunity not found');
+
+    return opp;
+  }
+
+  async update(
+    id: string,
+    employerUserId: string,
+    dto: UpdateOpportunityDto,
+  ): Promise<Opportunity> {
+    const opp = await this.findById(id);
+    this.assertOwnership(opp, employerUserId);
+    Object.assign(opp, dto);
+
+    return this.repo.save(opp);
+  }
+
+  async setStatus(
+    id: string,
+    employerUserId: string,
+    status: OpportunityStatus,
+  ): Promise<Opportunity> {
+    const opp = await this.findById(id);
+    this.assertOwnership(opp, employerUserId);
+    opp.status = status;
+
+    return this.repo.save(opp);
+  }
+
+  async listByEmployer(employerUserId: string): Promise<Opportunity[]> {
+    return this.repo.find({ where: { employerUserId } });
+  }
+
+  async search(filters: {
+    skill?: string;
+    industry?: string;
+    type?: string;
+  }): Promise<Opportunity[]> {
+    const query = this.repo
+      .createQueryBuilder('o')
+      .where('o.status = :status', { status: OpportunityStatus.OPEN });
+
+    if (filters.skill)
+      query.andWhere(':skill = ANY(o.required_skills)', {
+        skill: filters.skill,
+      });
+
+    if (filters.industry)
+      query.andWhere('o.industry = :industry', { industry: filters.industry });
+
+    if (filters.type) query.andWhere('o.type = :type', { type: filters.type });
+
+    return query.getMany();
+  }
+
+  private assertOwnership(opp: Opportunity, employerUserId: string): void {
+    if (opp.employerUserId !== employerUserId)
+      throw new ForbiddenException('You do not own this opportunity');
+  }
+}
