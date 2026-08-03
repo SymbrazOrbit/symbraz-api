@@ -166,10 +166,9 @@ export class LearningMarketplaceController {
 
   @Patch('bookings/:id/complete')
   @ApiOperation({
-    summary:
-      'Mark a booking complete, releasing escrow to the tutor (minus commission)',
+    summary: 'Confirm a booking is complete (two-party)',
     description:
-      'Either party can call this, first call wins. No session-workspace verification exists yet.',
+      'Both the learner and the tutor must confirm completion; escrow is released only once both sides have confirmed. A party that already confirmed cannot confirm again.',
   })
   @ApiOkResponse({ type: Booking })
   completeBooking(

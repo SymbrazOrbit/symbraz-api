@@ -76,6 +76,20 @@ export class Booking extends BaseEntity {
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt: Date;
 
+  @Column({
+    name: 'learner_completion_confirmed_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  learnerCompletionConfirmedAt: Date | null;
+
+  @Column({
+    name: 'tutor_completion_confirmed_at',
+    type: 'timestamptz',
+    nullable: true,
+  })
+  tutorCompletionConfirmedAt: Date | null;
+
   @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
   cancelledAt: Date;
 }

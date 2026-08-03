@@ -86,6 +86,13 @@ export class BookingLifecycleProvider {
     return this.bookingRepository.save(booking);
   }
 
+  /**
+   * Two-party confirmation: each side (learner and tutor) must call this once
+   * before the booking transitions to COMPLETED. Escrow release is only
+   * triggered by the caller (LearningMarketplaceService) once the status
+   * actually becomes COMPLETED, so a single unilateral call can never release
+   * funds. A party that already confirmed cannot confirm again.
+   */
   async complete(id: string, userId: string): Promise<Booking> {
     const booking = await this.findById(id);
 
@@ -100,8 +107,32 @@ export class BookingLifecycleProvider {
       throw new BadRequestException('Booking is not in a completable state');
     }
 
-    booking.status = BookingStatus.COMPLETED;
-    booking.completedAt = new Date();
+    const now = new Date();
+    const isLearner = booking.learnerUserId === userId;
+
+    if (isLearner) {
+      if (booking.learnerCompletionConfirmedAt) {
+        throw new BadRequestException(
+          'You have already confirmed completion of this booking',
+        );
+      }
+      booking.learnerCompletionConfirmedAt = now;
+    } else {
+      if (booking.tutorCompletionConfirmedAt) {
+        throw new BadRequestException(
+          'You have already confirmed completion of this booking',
+        );
+      }
+      booking.tutorCompletionConfirmedAt = now;
+    }
+
+    if (
+      booking.learnerCompletionConfirmedAt &&
+      booking.tutorCompletionConfirmedAt
+    ) {
+      booking.status = BookingStatus.COMPLETED;
+      booking.completedAt = now;
+    }
 
     return this.bookingRepository.save(booking);
   }
