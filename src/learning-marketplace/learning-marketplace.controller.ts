@@ -7,16 +7,19 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { LearningMarketplaceService } from './learning-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
 import { UpdateServiceListingDto } from './dtos/update-service-listing.dto';
 import { CreateBookingDto } from './dtos/create-booking.dto';
@@ -102,11 +105,17 @@ export class LearningMarketplaceController {
     return this.service.searchListings({ category, deliveryMode });
   }
 
+  @UseGuards(RequireVerifiedGuard)
   @Post('bookings')
   @ApiOperation({
     summary: 'Book a published service listing',
     description:
       "Funds the escrow immediately from the learner's wallet balance, fails with insufficient balance if unfunded.",
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Email and phone verification are required to perform this action',
   })
   @ApiOkResponse({ type: Booking })
   createBooking(

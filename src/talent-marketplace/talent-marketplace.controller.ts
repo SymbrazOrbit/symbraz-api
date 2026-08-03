@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TalentMarketplaceService } from './talent-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { CreateOpportunityDto } from './dtos/create-opportunity.dto';
 import { UpdateOpportunityDto } from './dtos/update-opportunity.dto';
 import { CreateProposalDto } from './dtos/create-proposal.dto';
@@ -59,9 +60,11 @@ export class TalentMarketplaceController {
     return this.service.searchOpportunities({ skill, industry, type });
   }
 
+  @UseGuards(RequireVerifiedGuard)
   @Post('opportunities/:id/proposals')
   @ApiOperation({ summary: 'Submit a proposal to an opportunity' })
   @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Email and phone verification are required to perform this action' })
   submitProposal(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: CreateProposalDto) {
     return this.service.submitProposal(id, user.id, dto);
   }
