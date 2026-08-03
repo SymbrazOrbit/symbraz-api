@@ -20,6 +20,9 @@ import { LearningMarketplaceService } from './learning-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
+import { RequireRoleGuard } from '../auth/guards/require-role.guard';
+import { RequireRole } from '../common/decorators/require-role.decorator';
+import { UserRole } from '../common/enums/user-role.enum';
 import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
 import { UpdateServiceListingDto } from './dtos/update-service-listing.dto';
 import { CreateBookingDto } from './dtos/create-booking.dto';
@@ -105,17 +108,18 @@ export class LearningMarketplaceController {
     return this.service.searchListings({ category, deliveryMode });
   }
 
-  @UseGuards(RequireVerifiedGuard)
+  @UseGuards(RequireVerifiedGuard, RequireRoleGuard)
+  @RequireRole(UserRole.LEARNER)
   @Post('bookings')
   @ApiOperation({
-    summary: 'Book a published service listing',
+    summary: 'Book a published service listing (learner role required)',
     description:
-      "Funds the escrow immediately from the learner's wallet balance, fails with insufficient balance if unfunded.",
+      "Funds the escrow immediately from the learner's wallet balance, fails with insufficient balance if unfunded. Only users holding the LEARNER role may create bookings.",
   })
   @ApiResponse({
     status: 403,
     description:
-      'Email and phone verification are required to perform this action',
+      'Email and phone verification and the LEARNER role are required to perform this action',
   })
   @ApiOkResponse({ type: Booking })
   createBooking(
