@@ -7,16 +7,22 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { LearningMarketplaceService } from './learning-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
+import { RequireRoleGuard } from '../auth/guards/require-role.guard';
+import { RequireRole } from '../common/decorators/require-role.decorator';
+import { UserRole } from '../common/enums/user-role.enum';
 import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
 import { UpdateServiceListingDto } from './dtos/update-service-listing.dto';
 import { CreateBookingDto } from './dtos/create-booking.dto';
@@ -102,11 +108,18 @@ export class LearningMarketplaceController {
     return this.service.searchListings({ category, deliveryMode });
   }
 
+  @UseGuards(RequireVerifiedGuard, RequireRoleGuard)
+  @RequireRole(UserRole.LEARNER)
   @Post('bookings')
   @ApiOperation({
-    summary: 'Book a published service listing',
+    summary: 'Book a published service listing (learner role required)',
     description:
-      "Funds the escrow immediately from the learner's wallet balance, fails with insufficient balance if unfunded.",
+      "Funds the escrow immediately from the learner's wallet balance, fails with insufficient balance if unfunded. Only users holding the LEARNER role may create bookings.",
+  })
+  @ApiResponse({
+    status: 403,
+    description:
+      'Email and phone verification and the LEARNER role are required to perform this action',
   })
   @ApiOkResponse({ type: Booking })
   createBooking(
@@ -157,10 +170,9 @@ export class LearningMarketplaceController {
 
   @Patch('bookings/:id/complete')
   @ApiOperation({
-    summary:
-      'Mark a booking complete, releasing escrow to the tutor (minus commission)',
+    summary: 'Confirm a booking is complete (two-party)',
     description:
-      'Either party can call this, first call wins. No session-workspace verification exists yet.',
+      'Both the learner and the tutor must confirm completion; escrow is released only once both sides have confirmed. A party that already confirmed cannot confirm again.',
   })
   @ApiOkResponse({ type: Booking })
   completeBooking(

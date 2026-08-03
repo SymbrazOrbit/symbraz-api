@@ -4,7 +4,11 @@ import { Logger, ValidationPipe, INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app: INestApplication = await NestFactory.create(AppModule);
+  const app: INestApplication = await NestFactory.create(AppModule, {
+    // Required by the gateway webhook handlers, which verify the signature
+    // over the exact bytes the gateway sent (req.rawBody).
+    rawBody: true,
+  });
 
   const allowedOrigins: string[] = [
     'http://localhost:3000',
@@ -115,4 +119,4 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   logger.log(`📚 API docs available at: ${await app.getUrl()}/docs`);
 }
-bootstrap();
+void bootstrap();

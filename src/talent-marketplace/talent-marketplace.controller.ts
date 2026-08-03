@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { TalentMarketplaceService } from './talent-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
+import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { CreateOpportunityDto } from './dtos/create-opportunity.dto';
 import { UpdateOpportunityDto } from './dtos/update-opportunity.dto';
 import { CreateProposalDto } from './dtos/create-proposal.dto';
@@ -12,6 +13,7 @@ import { Opportunity } from './entities/opportunity.entity';
 import { Proposal } from './entities/proposal.entity';
 import { Contract } from './entities/contract.entity';
 import { Milestone } from './entities/milestone.entity';
+import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 
 @ApiTags('Talent Marketplace')
 @ApiBearerAuth('access-token')
@@ -58,9 +60,11 @@ export class TalentMarketplaceController {
     return this.service.searchOpportunities({ skill, industry, type });
   }
 
+  @UseGuards(RequireVerifiedGuard)
   @Post('opportunities/:id/proposals')
   @ApiOperation({ summary: 'Submit a proposal to an opportunity' })
   @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Email and phone verification are required to perform this action' })
   submitProposal(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: CreateProposalDto) {
     return this.service.submitProposal(id, user.id, dto);
   }
@@ -68,8 +72,9 @@ export class TalentMarketplaceController {
   @Get('opportunities/:id/proposals')
   @ApiOperation({ summary: 'List proposals for an opportunity (employer view)' })
   @ApiOkResponse({ type: Proposal, isArray: true })
-  listProposals(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.listProposalsForOpportunity(id);
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can list its proposals' })
+  listProposals(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.listProposalsForOpportunity(id, user.id);
   }
 
   @Get('proposals/me')
@@ -78,18 +83,27 @@ export class TalentMarketplaceController {
   }
 
   @Patch('proposals/:id/shortlist')
-  shortlist(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.shortlistProposal(id);
+  @ApiOperation({ summary: 'Shortlist a proposal (opportunity owner)' })
+  @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can shortlist a proposal' })
+  shortlist(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.shortlistProposal(id, user.id);
   }
 
   @Patch('proposals/:id/reject')
-  reject(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.rejectProposal(id);
+  @ApiOperation({ summary: 'Reject a proposal (opportunity owner)' })
+  @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can reject a proposal' })
+  reject(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.rejectProposal(id, user.id);
   }
 
   @Patch('proposals/:id/request-revision')
-  requestRevision(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.requestProposalRevision(id);
+  @ApiOperation({ summary: 'Request a revision on a proposal (opportunity owner)' })
+  @ApiOkResponse({ type: Proposal })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can request a revision' })
+  requestRevision(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.requestProposalRevision(id, user.id);
   }
 
   @Patch('proposals/:id/withdraw')
@@ -103,6 +117,8 @@ export class TalentMarketplaceController {
     description: 'Escrow is funded for all milestones immediately, at acceptance, from the employer\'s wallet balance.',
   })
   @ApiOkResponse({ type: Contract })
+  @ApiResponse({ status: 400, type: ErrorResponseDto, description: 'Invalid payload, proposal not shortlisted/submitted, or opportunity not open' })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the opportunity owner can accept a proposal' })
   accept(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: AcceptProposalDto) {
     return this.service.acceptProposal(id, user.id, dto);
   }
@@ -125,18 +141,25 @@ export class TalentMarketplaceController {
 
   @Patch('milestones/:id/submit')
   @ApiOperation({ summary: 'Expert submits deliverables for a milestone' })
-  submitMilestone(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SubmitMilestoneDto) {
-    return this.service.submitMilestone(id, dto.deliverableUrls);
+  @ApiOkResponse({ type: Milestone })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the contract expert can submit a milestone' })
+  submitMilestone(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser, @Body() dto: SubmitMilestoneDto) {
+    return this.service.submitMilestone(id, user.id, dto.deliverableUrls);
   }
 
   @Patch('milestones/:id/approve')
   @ApiOperation({ summary: 'Employer approves a milestone, releasing its escrow to the expert' })
-  approveMilestone(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.approveMilestone(id);
+  @ApiOkResponse({ type: Milestone })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'Only the contract employer can approve a milestone' })
+  approveMilestone(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.approveMilestone(id, user.id);
   }
 
   @Patch('milestones/:id/dispute')
-  disputeMilestone(@Param('id', ParseUUIDPipe) id: string) {
-    return this.service.disputeMilestone(id);
+  @ApiOperation({ summary: 'Employer or expert disputes a milestone' })
+  @ApiOkResponse({ type: Milestone })
+  @ApiResponse({ status: 403, type: ErrorResponseDto, description: 'You are not a party to this contract' })
+  disputeMilestone(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: ICurrentUser) {
+    return this.service.disputeMilestone(id, user.id);
   }
 }

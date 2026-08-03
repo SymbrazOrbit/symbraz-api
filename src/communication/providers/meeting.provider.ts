@@ -1,15 +1,22 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import { Meeting } from '../entities/meeting.entity';
 import { MeetingStatus } from '../enums/meeting-status.enum';
+import { ConversationProvider } from './conversation.provider';
 
 @Injectable()
 export class MeetingProvider {
   constructor(
     @InjectRepository(Meeting)
     private readonly meetingRepository: Repository<Meeting>,
+    private readonly conversationProvider: ConversationProvider,
   ) {}
 
   async createForEntity(
@@ -26,8 +33,10 @@ export class MeetingProvider {
     return this.meetingRepository.save(meeting);
   }
 
-  async start(id: string): Promise<Meeting> {
+  async start(id: string, userId: string): Promise<Meeting> {
     const meeting = await this.findById(id);
+
+    await this.assertParticipant(meeting.conversationId, userId);
 
     if (meeting.status !== MeetingStatus.SCHEDULED) {
       throw new BadRequestException('Meeting is not in a startable state');
@@ -41,13 +50,31 @@ export class MeetingProvider {
     return this.meetingRepository.save(meeting);
   }
 
-  async end(id: string): Promise<Meeting> {
+  async end(id: string, userId: string): Promise<Meeting> {
     const meeting = await this.findById(id);
+
+    await this.assertParticipant(meeting.conversationId, userId);
 
     meeting.status = MeetingStatus.ENDED;
     meeting.endedAt = new Date();
 
     return this.meetingRepository.save(meeting);
+  }
+
+  private async assertParticipant(
+    conversationId: string,
+    userId: string,
+  ): Promise<void> {
+    const isParticipant = await this.conversationProvider.isParticipant(
+      conversationId,
+      userId,
+    );
+
+    if (!isParticipant) {
+      throw new ForbiddenException(
+        'You are not a participant in this conversation',
+      );
+    }
   }
 
   async findById(id: string): Promise<Meeting> {
@@ -60,7 +87,10 @@ export class MeetingProvider {
     return meeting;
   }
 
-  async findByRelatedEntity(relatedEntityType: string, relatedEntityId: string): Promise<Meeting> {
+  async findByRelatedEntity(
+    relatedEntityType: string,
+    relatedEntityId: string,
+  ): Promise<Meeting> {
     const meeting = await this.meetingRepository.findOne({
       where: { relatedEntityType, relatedEntityId },
     });

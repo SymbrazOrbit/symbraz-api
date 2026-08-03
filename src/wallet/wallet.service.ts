@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { WalletCoreProvider } from './providers/wallet-core.provider';
 import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
+import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
 import { UserService } from '../user/user.service';
 import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { Wallet } from './entities/wallet.entity';
@@ -9,6 +10,9 @@ import { WalletBalance } from './entities/wallet-balance.entity';
 import { CurrencyCode } from './enums/currency-code.enum';
 import { EscrowHold } from './entities/escrow-hold.entity';
 import { EscrowReleaseTrigger } from './enums/escrow-release-trigger.enum';
+import { GatewayProvider } from './enums/gateway-provider.enum';
+import { TransactionType } from './enums/transaction-type.enum';
+import { TransactionStatus } from './enums/transaction-status.enum';
 
 @Injectable()
 export class WalletService {
@@ -16,6 +20,7 @@ export class WalletService {
     private readonly coreProvider: WalletCoreProvider,
     private readonly ledgerProvider: WalletLedgerProvider,
     private readonly escrowProvider: EscrowProvider,
+    private readonly gatewayWebhookProvider: GatewayWebhookProvider,
     private readonly userService: UserService,
   ) {}
 
@@ -94,6 +99,57 @@ export class WalletService {
       succeeded,
       gatewayReference,
     );
+  }
+
+  /**
+   * Entry point for the verified gateway webhook endpoints. The signature
+   * has already been checked by {@link GatewayWebhookProvider} here, so the
+   * ledger only sees events a real gateway produced. Idempotent: duplicate
+   * or already-processed events are acknowledged without further changes.
+   */
+  async handleGatewayWebhook(
+    gateway: GatewayProvider,
+    signature: string | undefined,
+    rawBody: Buffer,
+  ): Promise<{ received: boolean }> {
+    const event = this.gatewayWebhookProvider.verifyAndParse(
+      gateway,
+      signature,
+      rawBody,
+    );
+
+    if (!event) {
+      return { received: true };
+    }
+
+    const type =
+      event.kind === 'deposit'
+        ? TransactionType.DEPOSIT
+        : TransactionType.WITHDRAWAL;
+    const transaction = await this.ledgerProvider.findByGatewayReference(
+      event.gatewayReference,
+      type,
+    );
+
+    if (!transaction || transaction.status !== TransactionStatus.PENDING) {
+      return { received: true };
+    }
+
+    if (event.kind === 'deposit') {
+      await this.confirmDeposit(
+        transaction.id,
+        event.succeeded,
+        event.gatewayReference,
+      );
+    } else {
+      await this.confirmWithdrawal(
+        transaction.id,
+        event.succeeded,
+        event.gatewayReference,
+      );
+    }
+
+    return { received: true };
   }
 
   async transfer(

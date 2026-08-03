@@ -18,6 +18,11 @@ export interface ApiResponse<T> {
   };
 }
 
+interface PaginatedPayload {
+  items: unknown[];
+  [key: string]: unknown;
+}
+
 /**
  * Wraps every successful controller response in a standard envelope:
  *
@@ -40,13 +45,15 @@ export class ResponseInterceptor<T> implements NestInterceptor<
 > {
   intercept(
     context: ExecutionContext,
-    next: CallHandler,
+    next: CallHandler<T>,
   ): Observable<ApiResponse<T> | T> {
-    const response = context.switchToHttp().getResponse();
+    const response = context
+      .switchToHttp()
+      .getResponse<{ statusCode: number }>();
     const statusCode = response.statusCode;
 
     return next.handle().pipe(
-      map((payload) => {
+      map((payload: T): ApiResponse<T> | T => {
         // Let 204s (logout, deletes with no body) pass through untouched.
         if (statusCode === 204 || payload === undefined) {
           return payload;
@@ -54,16 +61,12 @@ export class ResponseInterceptor<T> implements NestInterceptor<
 
         // Detect an already-paginated shape and flatten it instead of
         // nesting { data: { items: [...] } }.
-        if (
-          payload &&
-          typeof payload === 'object' &&
-          Array.isArray((payload as any).items)
-        ) {
-          const { items, ...paginationMeta } = payload as any;
+        if (isPaginatedPayload(payload)) {
+          const { items, ...paginationMeta } = payload;
           return {
             success: true,
             statusCode,
-            data: items,
+            data: items as T,
             meta: {
               count: items.length,
               timestamp: new Date().toISOString(),
@@ -89,4 +92,13 @@ export class ResponseInterceptor<T> implements NestInterceptor<
       }),
     );
   }
+}
+
+function isPaginatedPayload(value: unknown): value is PaginatedPayload {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'items' in value &&
+    Array.isArray(value.items)
+  );
 }

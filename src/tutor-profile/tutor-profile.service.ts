@@ -64,8 +64,8 @@ export class TutorProfileService {
     return this.educationProvider.listByProfile(profile.id);
   }
 
-  async removeEducation(id: string): Promise<void> {
-    return this.educationProvider.remove(id);
+  async removeEducation(id: string, userId: string): Promise<void> {
+    return this.educationProvider.remove(id, userId);
   }
 
   async addCertification(
@@ -81,8 +81,8 @@ export class TutorProfileService {
     return this.certificationProvider.listByProfile(profile.id);
   }
 
-  async removeCertification(id: string): Promise<void> {
-    return this.certificationProvider.remove(id);
+  async removeCertification(id: string, userId: string): Promise<void> {
+    return this.certificationProvider.remove(id, userId);
   }
 
   async addWorkExperience(
@@ -98,8 +98,8 @@ export class TutorProfileService {
     return this.workExperienceProvider.listByProfile(profile.id);
   }
 
-  async removeWorkExperience(id: string): Promise<void> {
-    return this.workExperienceProvider.remove(id);
+  async removeWorkExperience(id: string, userId: string): Promise<void> {
+    return this.workExperienceProvider.remove(id, userId);
   }
 
   async addPortfolioItem(
@@ -115,7 +115,7 @@ export class TutorProfileService {
     return this.portfolioProvider.listByProfile(profile.id);
   }
 
-  async removePortfolioItem(id: string): Promise<void> {
-    return this.portfolioProvider.remove(id);
+  async removePortfolioItem(id: string, userId: string): Promise<void> {
+    return this.portfolioProvider.remove(id, userId);
   }
 }

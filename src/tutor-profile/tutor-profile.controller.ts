@@ -8,7 +8,12 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { TutorProfileService } from './tutor-profile.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -94,10 +99,17 @@ export class TutorProfileController {
   @ApiOperation({
     summary: 'Remove an education entry',
     description:
-      'No ownership check yet, any authenticated user can remove any entry by id.',
+      "The entry must belong to the current user's tutor profile; otherwise a 403 is returned.",
   })
-  removeEducation(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tutorProfileService.removeEducation(id);
+  @ApiResponse({
+    status: 403,
+    description: 'You do not own the tutor profile this entry belongs to',
+  })
+  removeEducation(
+    @CurrentUser() user: ICurrentUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tutorProfileService.removeEducation(id, user.id);
   }
 
   @Post('me/certifications')
@@ -121,10 +133,17 @@ export class TutorProfileController {
   @ApiOperation({
     summary: 'Remove a certification entry',
     description:
-      'No ownership check yet, any authenticated user can remove any entry by id.',
+      "The entry must belong to the current user's tutor profile; otherwise a 403 is returned.",
   })
-  removeCertification(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tutorProfileService.removeCertification(id);
+  @ApiResponse({
+    status: 403,
+    description: 'You do not own the tutor profile this entry belongs to',
+  })
+  removeCertification(
+    @CurrentUser() user: ICurrentUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tutorProfileService.removeCertification(id, user.id);
   }
 
   @Post('me/work-experience')
@@ -148,10 +167,17 @@ export class TutorProfileController {
   @ApiOperation({
     summary: 'Remove a work experience entry',
     description:
-      'No ownership check yet, any authenticated user can remove any entry by id.',
+      "The entry must belong to the current user's tutor profile; otherwise a 403 is returned.",
   })
-  removeWorkExperience(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tutorProfileService.removeWorkExperience(id);
+  @ApiResponse({
+    status: 403,
+    description: 'You do not own the tutor profile this entry belongs to',
+  })
+  removeWorkExperience(
+    @CurrentUser() user: ICurrentUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tutorProfileService.removeWorkExperience(id, user.id);
   }
 
   @Post('me/portfolio')
@@ -175,9 +201,16 @@ export class TutorProfileController {
   @ApiOperation({
     summary: 'Remove a portfolio item',
     description:
-      'No ownership check yet, any authenticated user can remove any entry by id.',
+      "The item must belong to the current user's tutor profile; otherwise a 403 is returned.",
   })
-  removePortfolioItem(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tutorProfileService.removePortfolioItem(id);
+  @ApiResponse({
+    status: 403,
+    description: 'You do not own the tutor profile this item belongs to',
+  })
+  removePortfolioItem(
+    @CurrentUser() user: ICurrentUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.tutorProfileService.removePortfolioItem(id, user.id);
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { OpportunityProvider } from './providers/opportunity.provider';
 import { ProposalProvider } from './providers/proposal.provider';
 import { ContractProvider } from './providers/contract.provider';
@@ -13,6 +13,7 @@ import { OpportunityStatus } from './enums/opportunity-status.enum';
 import { ProposalStatus } from './enums/proposal-status.enum';
 import { ContractStatus } from './enums/contract-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { Contract } from './entities/contract.entity';
 
 const DEFAULT_COMMISSION_PERCENT = 10; // TODO: Admin-configurable, see Learning Marketplace note
 
@@ -52,15 +53,18 @@ export class TalentMarketplaceService {
   submitProposal(opportunityId: string, expertUserId: string, dto: CreateProposalDto) {
     return this.proposalProvider.create(opportunityId, expertUserId, dto);
   }
-  shortlistProposal(id: string) {
+  async shortlistProposal(id: string, callerUserId: string) {
+    await this.assertProposalEmployer(id, callerUserId);
     return this.proposalProvider.setStatus(id, ProposalStatus.SHORTLISTED, [ProposalStatus.SUBMITTED]);
   }
-  rejectProposal(id: string) {
+  async rejectProposal(id: string, callerUserId: string) {
+    await this.assertProposalEmployer(id, callerUserId);
     return this.proposalProvider.setStatus(id, ProposalStatus.REJECTED, [
       ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
     ]);
   }
-  requestProposalRevision(id: string) {
+  async requestProposalRevision(id: string, callerUserId: string) {
+    await this.assertProposalEmployer(id, callerUserId);
     return this.proposalProvider.setStatus(id, ProposalStatus.REVISION_REQUESTED, [
       ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
     ]);
@@ -68,7 +72,8 @@ export class TalentMarketplaceService {
   withdrawProposal(id: string, expertUserId: string) {
     return this.proposalProvider.withdraw(id, expertUserId);
   }
-  listProposalsForOpportunity(opportunityId: string) {
+  async listProposalsForOpportunity(opportunityId: string, callerUserId: string) {
+    await this.opportunityProvider.findOwnedById(opportunityId, callerUserId);
     return this.proposalProvider.listByOpportunity(opportunityId);
   }
   listMyProposals(expertUserId: string) {
@@ -80,12 +85,17 @@ export class TalentMarketplaceService {
    * contract generated -> escrow funded -> project begins. Interview/
    * negotiate are conversational, not modeled as entities here. Escrow is
    * funded per milestone, all at once, at acceptance time.
+   *
+   * Only the employer who owns the opportunity may accept a proposal,
+   * otherwise a ForbiddenException is thrown and no side effects occur.
    */
-  async acceptProposal(proposalId: string, employerUserId: string, dto: AcceptProposalDto) {
-    const proposal = await this.proposalProvider.setStatus(proposalId, ProposalStatus.ACCEPTED, [
+  async acceptProposal(proposalId: string, employerUserId: string, dto: AcceptProposalDto): Promise<Contract> {
+    const proposal = await this.proposalProvider.findById(proposalId);
+    const opportunity = await this.opportunityProvider.findOwnedById(proposal.opportunityId, employerUserId);
+
+    const acceptedProposal = await this.proposalProvider.setStatus(proposalId, ProposalStatus.ACCEPTED, [
       ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED,
     ]);
-    const opportunity = await this.opportunityProvider.findById(proposal.opportunityId);
 
     const totalAmount = dto.milestones
       .reduce((sum, m) => sum + Number(m.amount), 0)
@@ -95,7 +105,7 @@ export class TalentMarketplaceService {
       opportunityId: opportunity.id,
       proposalId: proposal.id,
       employerUserId,
-      expertUserId: proposal.expertUserId,
+      expertUserId: acceptedProposal.expertUserId,
       scope: dto.scope,
       ipOwnership: dto.ipOwnership,
       currency: opportunity.currency,
@@ -108,7 +118,7 @@ export class TalentMarketplaceService {
     for (const milestone of milestones) {
       const hold = await this.walletService.createEscrowHold({
         payerUserId: employerUserId,
-        payeeUserId: proposal.expertUserId,
+        payeeUserId: acceptedProposal.expertUserId,
         currency: opportunity.currency,
         amount: milestone.amount,
         commissionPercent: DEFAULT_COMMISSION_PERCENT,
@@ -121,7 +131,7 @@ export class TalentMarketplaceService {
     await this.opportunityProvider.setStatus(opportunity.id, employerUserId, OpportunityStatus.FILLED);
 
     await this.communicationService.createWorkspaceForEntity('contract', contract.id, [
-      employerUserId, proposal.expertUserId,
+      employerUserId, acceptedProposal.expertUserId,
     ]);
 
     return contract;
@@ -137,11 +147,24 @@ export class TalentMarketplaceService {
     return this.milestoneProvider.listByContract(contractId);
   }
 
-  submitMilestone(id: string, deliverableUrls?: string[]) {
+  async submitMilestone(id: string, callerUserId: string, deliverableUrls?: string[]) {
+    await this.assertMilestoneParty(
+      id,
+      callerUserId,
+      (contract) => contract.expertUserId === callerUserId,
+      'Only the contract expert can submit a milestone',
+    );
     return this.milestoneProvider.submit(id, deliverableUrls ?? []);
   }
 
-  async approveMilestone(id: string) {
+  async approveMilestone(id: string, callerUserId: string) {
+    await this.assertMilestoneParty(
+      id,
+      callerUserId,
+      (contract) => contract.employerUserId === callerUserId,
+      'Only the contract employer can approve a milestone',
+    );
+
     const milestone = await this.milestoneProvider.approve(id);
 
     if (milestone.escrowHoldId) {
@@ -155,12 +178,41 @@ export class TalentMarketplaceService {
     return milestone;
   }
 
-  async disputeMilestone(id: string) {
+  async disputeMilestone(id: string, callerUserId: string) {
+    await this.assertMilestoneParty(
+      id,
+      callerUserId,
+      (contract) => contract.employerUserId === callerUserId || contract.expertUserId === callerUserId,
+      'You are not a party to this contract',
+    );
+
     const milestone = await this.milestoneProvider.dispute(id);
     if (milestone.escrowHoldId) {
       await this.walletService.disputeEscrow(milestone.escrowHoldId, `Milestone ${id} disputed`);
     }
     await this.contractProvider.setStatus(milestone.contractId, ContractStatus.DISPUTED);
     return milestone;
+  }
+
+  private async assertMilestoneParty(
+    id: string,
+    callerUserId: string,
+    allowed: (contract: Contract) => boolean,
+    errorMessage: string,
+  ): Promise<void> {
+    const milestone = await this.milestoneProvider.findById(id);
+    const contract = await this.contractProvider.findById(milestone.contractId);
+
+    if (!allowed(contract)) {
+      throw new ForbiddenException(errorMessage);
+    }
+  }
+
+  private async assertProposalEmployer(
+    proposalId: string,
+    callerUserId: string,
+  ): Promise<void> {
+    const proposal = await this.proposalProvider.findById(proposalId);
+    await this.opportunityProvider.findOwnedById(proposal.opportunityId, callerUserId);
   }
 }
