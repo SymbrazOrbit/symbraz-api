@@ -40,6 +40,16 @@ export class BookingLifecycleProvider {
     return booking;
   }
 
+  async assertPartyToBooking(id: string, userId: string): Promise<Booking> {
+    const booking = await this.findById(id);
+
+    if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
+      throw new ForbiddenException('You are not party to this booking');
+    }
+
+    return booking;
+  }
+
   async accept(id: string, tutorUserId: string): Promise<Booking> {
     const booking = await this.transition(id, tutorUserId, 'tutor', [
       BookingStatus.PENDING_TUTOR_ACCEPTANCE,

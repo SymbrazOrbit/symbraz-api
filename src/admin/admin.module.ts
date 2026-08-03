@@ -11,12 +11,16 @@ import { DisputeProvider } from './providers/dispute.provider';
 import { PlatformRoleGuard } from './guards/platform-role.guard';
 import { UserModule } from '../user/user.module';
 import { WalletModule } from '../wallet/wallet.module';
+import { LearningMarketplaceModule } from '../learning-marketplace/learning-marketplace.module';
+import { TalentMarketplaceModule } from '../talent-marketplace/talent-marketplace.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([AdminAssignment, AuditLog, Dispute]),
     UserModule,
     WalletModule,
+    LearningMarketplaceModule,
+    TalentMarketplaceModule,
   ],
   controllers: [AdminController],
   providers: [

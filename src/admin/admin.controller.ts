@@ -8,7 +8,14 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AdminService } from './admin.service';
 import { PlatformRoleGuard } from './guards/platform-role.guard';
 import { RequireAdminRole } from './decorators/require-admin-role.decorator';
@@ -19,6 +26,9 @@ import { AssignAdminRoleDto } from './dtos/assign-admin-role.dto';
 import { SuspendUserDto } from './dtos/suspend-user.dto';
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
 import { ResolveDisputeDto } from './dtos/resolve-dispute.dto';
+import { Dispute } from './entities/dispute.entity';
+import { ErrorResponseDto } from '../common/dtos/error-response.dto';
+import { ApiStandardResponse } from '../common/decorators/api-standard-response.decorator';
 
 @ApiTags('Admin')
 @ApiBearerAuth('access-token')
@@ -93,7 +103,28 @@ export class AdminController {
   }
 
   @Post('disputes')
-  @ApiOperation({ summary: 'File a dispute. Any authenticated user.' })
+  @ApiOperation({
+    summary: 'File a dispute',
+    description:
+      'Any authenticated user can file a dispute against a booking or contract they are a party to. ' +
+      'The caller must be the learner or tutor on a booking, or the employer or expert on a contract. ' +
+      'An optional escrow hold is only accepted when it belongs to the referenced entity.',
+  })
+  @ApiStandardResponse(Dispute, 201)
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description:
+      'Validation failed, or the escrow hold does not belong to the referenced entity',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description:
+      'The caller is not a party to the referenced booking or contract',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'The referenced booking or contract does not exist',
+  })
   createDispute(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateDisputeDto,

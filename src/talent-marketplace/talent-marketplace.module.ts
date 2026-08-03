@@ -20,7 +20,13 @@ import { CommunicationModule } from '../communication/communication.module';
     CommunicationModule,
   ],
   controllers: [TalentMarketplaceController],
-  providers: [TalentMarketplaceService, OpportunityProvider, ProposalProvider, ContractProvider, MilestoneProvider],
-  exports: [TalentMarketplaceService],
+  providers: [
+    TalentMarketplaceService,
+    OpportunityProvider,
+    ProposalProvider,
+    ContractProvider,
+    MilestoneProvider,
+  ],
+  exports: [TalentMarketplaceService, ContractProvider, MilestoneProvider],
 })
 export class TalentMarketplaceModule {}

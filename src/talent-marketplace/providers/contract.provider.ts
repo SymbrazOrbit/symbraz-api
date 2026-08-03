@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Contract } from '../entities/contract.entity';
@@ -6,7 +10,10 @@ import { ContractStatus } from '../enums/contract-status.enum';
 
 @Injectable()
 export class ContractProvider {
-  constructor(@InjectRepository(Contract) private readonly repo: Repository<Contract>) {}
+  constructor(
+    @InjectRepository(Contract)
+    private readonly repo: Repository<Contract>,
+  ) {}
 
   async create(data: Partial<Contract>): Promise<Contract> {
     return this.repo.save(this.repo.create(data));
@@ -18,18 +25,34 @@ export class ContractProvider {
     return contract;
   }
 
+  async assertPartyToContract(id: string, userId: string): Promise<Contract> {
+    const contract = await this.findById(id);
+
+    if (
+      contract.employerUserId !== userId &&
+      contract.expertUserId !== userId
+    ) {
+      throw new ForbiddenException('You are not party to this contract');
+    }
+
+    return contract;
+  }
+
   async setStatus(id: string, status: ContractStatus): Promise<Contract> {
     const contract = await this.findById(id);
     contract.status = status;
     if (status === ContractStatus.COMPLETED) contract.completedAt = new Date();
-    if (status === ContractStatus.TERMINATED) contract.terminatedAt = new Date();
+    if (status === ContractStatus.TERMINATED)
+      contract.terminatedAt = new Date();
     return this.repo.save(contract);
   }
 
   async listForUser(userId: string): Promise<Contract[]> {
     return this.repo
       .createQueryBuilder('c')
-      .where('c.employer_user_id = :userId OR c.expert_user_id = :userId', { userId })
+      .where('c.employer_user_id = :userId OR c.expert_user_id = :userId', {
+        userId,
+      })
       .getMany();
   }
 }

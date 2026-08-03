@@ -23,6 +23,6 @@ import { CommunicationModule } from 'src/communication/communication.module';
     ServiceListingProvider,
     BookingLifecycleProvider,
   ],
-  exports: [LearningMarketplaceService],
+  exports: [LearningMarketplaceService, BookingLifecycleProvider],
 })
 export class LearningMarketplaceModule {}
