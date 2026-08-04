@@ -5,6 +5,7 @@ import { TutorEducation } from './entities/tutor-education.entity';
 import { TutorCertification } from './entities/tutor-certification.entity';
 import { TutorWorkExperience } from './entities/tutor-work-experience.entity';
 import { TutorPortfolioItem } from './entities/tutor-portfolio-item.entity';
+import { TutorKyc } from './entities/tutor-kyc.entity';
 import { TutorProfileService } from './tutor-profile.service';
 import { TutorProfileController } from './tutor-profile.controller';
 import { TutorProfileCoreProvider } from './providers/tutor-profile-core.provider';
@@ -12,6 +13,7 @@ import { TutorEducationProvider } from './providers/tutor-education.provider';
 import { TutorCertificationProvider } from './providers/tutor-certification.provider';
 import { TutorWorkExperienceProvider } from './providers/tutor-work-experience.provider';
 import { TutorPortfolioProvider } from './providers/tutor-portfolio.provider';
+import { TutorKycProvider } from './providers/tutor-kyc.provider';
 import { UserModule } from '../user/user.module';
 
 @Module({
@@ -22,6 +24,7 @@ import { UserModule } from '../user/user.module';
       TutorCertification,
       TutorWorkExperience,
       TutorPortfolioItem,
+      TutorKyc,
     ]),
     UserModule,
   ],
@@ -33,6 +36,7 @@ import { UserModule } from '../user/user.module';
     TutorCertificationProvider,
     TutorWorkExperienceProvider,
     TutorPortfolioProvider,
+    TutorKycProvider,
   ],
   exports: [TutorProfileService],
 })
