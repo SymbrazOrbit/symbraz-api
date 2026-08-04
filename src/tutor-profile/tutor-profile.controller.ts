@@ -7,10 +7,15 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOperation,
+  ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -26,11 +31,18 @@ import { TutorEducation } from './entities/tutor-education.entity';
 import { TutorCertification } from './entities/tutor-certification.entity';
 import { TutorWorkExperience } from './entities/tutor-work-experience.entity';
 import { TutorPortfolioItem } from './entities/tutor-portfolio-item.entity';
+import { TutorKyc } from './entities/tutor-kyc.entity';
 import { CreateCertificationDto } from './dtos/create-certification.dto';
+import { SubmitTutorKycDocumentDto } from './dtos/submit-tutor-kyc-document.dto';
+import { ReviewTutorKycDto } from './dtos/review-tutor-kyc.dto';
 import {
   ApiStandardArrayResponse,
   ApiStandardResponse,
 } from 'src/common/decorators/api-standard-response.decorator';
+import { ErrorResponseDto } from '../common/dtos/error-response.dto';
+import { PlatformRoleGuard } from '../admin/guards/platform-role.guard';
+import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorator';
+import { AdminRole } from '../admin/enums/admin-role.enum';
 
 @ApiTags('Tutor Profile')
 @ApiBearerAuth('access-token')
@@ -42,7 +54,9 @@ export class TutorProfileController {
   @ApiOperation({
     summary: "Create (or fetch) the current user's tutor profile",
     description:
-      'Also grants the TUTOR role. Note: KYC gating ("mandatory before receiving payment, offering services, or appearing in search") is not enforced yet, no KYC module exists.',
+      'Also grants the TUTOR role. Note: KYC gating (mandatory before receiving ' +
+      'payment, offering services, or appearing in search) is enforced through ' +
+      'document submission and admin review, see the KYC document endpoints.',
   })
   @ApiStandardResponse(TutorProfile, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
@@ -212,5 +226,94 @@ export class TutorProfileController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.tutorProfileService.removePortfolioItem(id, user.id);
+  }
+
+  @Post('me/kyc-documents')
+  @ApiOperation({
+    summary: 'Submit a KYC document for the current tutor',
+    description:
+      'One row per submission; resubmitting after a rejection creates a new row ' +
+      'rather than overwriting. The tutor becomes KYC verified only once every ' +
+      'required document type (government ID, selfie/liveness, proof of address, tax info) ' +
+      'has been reviewed as verified, which gates listing publication, search visibility, ' +
+      'and escrow payment release.',
+  })
+  @ApiStandardResponse(TutorKyc, 201)
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Validation failed for the document type or URL',
+  })
+  submitKycDocument(
+    @CurrentUser() user: ICurrentUser,
+    @Body() dto: SubmitTutorKycDocumentDto,
+  ) {
+    return this.tutorProfileService.submitKycDocument(user.id, dto);
+  }
+
+  @Get('me/kyc-documents')
+  @ApiOperation({
+    summary: "List the current tutor's KYC document submissions",
+    description:
+      'Returns every submission with its review status, so the tutor can see which ' +
+      'documents still need attention and resubmit rejected ones.',
+  })
+  @ApiStandardArrayResponse(TutorKyc)
+  listMyKycDocuments(@CurrentUser() user: ICurrentUser) {
+    return this.tutorProfileService.listMyKycDocuments(user.id);
+  }
+
+  @UseGuards(PlatformRoleGuard)
+  @RequireAdminRole(AdminRole.COMPLIANCE_ADMIN, AdminRole.OPERATIONS_ADMIN)
+  @Get('kyc-documents/pending')
+  @ApiOperation({
+    summary: 'List pending tutor KYC documents for the review queue',
+    description:
+      'Admin review queue mirroring the organization KYB flow. Only compliance and ' +
+      'operations administrators can see documents that are still awaiting review.',
+  })
+  @ApiStandardArrayResponse(TutorKyc)
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'The caller does not hold the required admin role',
+  })
+  listPendingKycDocuments() {
+    return this.tutorProfileService.listPendingKycDocuments();
+  }
+
+  @UseGuards(PlatformRoleGuard)
+  @RequireAdminRole(AdminRole.COMPLIANCE_ADMIN, AdminRole.OPERATIONS_ADMIN)
+  @Patch('kyc-documents/:id/review')
+  @ApiOperation({
+    summary:
+      'Review a tutor KYC document. COMPLIANCE_ADMIN or OPERATIONS_ADMIN.',
+    description:
+      'Verifying a document only grants the tutor KYC verification once every ' +
+      'required document type has been verified. Rejecting a document immediately ' +
+      'marks the tutor as not KYC verified and removes them from search and payment ' +
+      'eligibility until a corrected document is approved.',
+  })
+  @ApiParam({
+    name: 'id',
+    description: 'TutorKyc row UUID (from the pending review queue)',
+  })
+  @ApiStandardResponse(TutorKyc)
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'Review status must be either "verified" or "rejected"',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'The caller does not hold the required admin role',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'The KYC document does not exist',
+  })
+  reviewKycDocument(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ReviewTutorKycDto,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.tutorProfileService.reviewKycDocument(id, user.id, dto);
   }
 }

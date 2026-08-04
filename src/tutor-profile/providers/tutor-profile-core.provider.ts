@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { TutorProfile } from '../entities/tutor-profile.entity';
+import { TutorKycStatus } from '../enums/tutor-kyc-status.enum';
 import { UpdateTutorProfileDto } from '../dtos/update-tutor-profile.dto';
 
 @Injectable()
@@ -44,6 +45,31 @@ export class TutorProfileCoreProvider {
     }
 
     return profile;
+  }
+
+  async findByUserIdOrNull(userId: string): Promise<TutorProfile | null> {
+    return this.profileRepository.findOne({ where: { userId } });
+  }
+
+  async findById(id: string): Promise<TutorProfile> {
+    const profile = await this.profileRepository.findOne({ where: { id } });
+
+    if (!profile) {
+      throw new NotFoundException('Tutor profile not found');
+    }
+
+    return profile;
+  }
+
+  async markKycStatus(
+    id: string,
+    status: TutorKycStatus,
+  ): Promise<TutorProfile> {
+    const profile = await this.findById(id);
+
+    profile.kycStatus = status;
+
+    return this.profileRepository.save(profile);
   }
 
   async findByIdWithRelations(id: string): Promise<TutorProfile> {

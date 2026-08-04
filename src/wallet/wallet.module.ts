@@ -13,6 +13,7 @@ import { EscrowProvider } from './providers/escrow.provider';
 import { GatewayRoutingProvider } from './providers/gateway-routing.provider';
 import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
 import { UserModule } from '../user/user.module';
+import { TutorProfileModule } from '../tutor-profile/tutor-profile.module';
 import { AdminModule } from '../admin/admin.module';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 
@@ -25,6 +26,7 @@ import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
       EscrowHold,
     ]),
     UserModule,
+    TutorProfileModule,
     // Imported so the manual FINANCE_ADMIN confirm endpoints can use
     // PlatformRoleGuard. forwardRef keeps the AdminModule <-> WalletModule
     // cycle (AdminService consumes WalletService) resolvable.

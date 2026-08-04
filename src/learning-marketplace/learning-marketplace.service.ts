@@ -49,6 +49,11 @@ export class LearningMarketplaceService {
     id: string,
     tutorUserId: string,
   ): Promise<ServiceListing> {
+    await this.tutorProfileService.assertKycVerified(
+      tutorUserId,
+      'Tutor KYC verification is required before offering services',
+    );
+
     return this.listingProvider.setStatus(
       id,
       tutorUserId,
