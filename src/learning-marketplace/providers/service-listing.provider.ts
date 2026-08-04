@@ -7,7 +7,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ServiceListing } from '../entities/service-listing.entity';
 import { ServiceStatus } from '../enums/service-status.enum';
-import { TutorKycStatus } from '../../tutor-profile/enums/tutor-kyc-status.enum';
 import { CreateServiceListingDto } from '../dtos/create-service-listing.dto';
 import { UpdateServiceListingDto } from '../dtos/update-service-listing.dto';
 
@@ -89,11 +88,7 @@ export class ServiceListingProvider {
   }): Promise<ServiceListing[]> {
     const query = this.listingRepository
       .createQueryBuilder('listing')
-      .innerJoin('listing.tutorProfile', 'tutorProfile')
-      .where('listing.status = :status', { status: ServiceStatus.PUBLISHED })
-      .andWhere('tutorProfile.kycStatus = :kycStatus', {
-        kycStatus: TutorKycStatus.VERIFIED,
-      });
+      .where('listing.status = :status', { status: ServiceStatus.PUBLISHED });
 
     if (filters.category) {
       query.andWhere('listing.category = :category', {
