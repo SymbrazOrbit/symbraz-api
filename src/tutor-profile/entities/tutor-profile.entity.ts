@@ -5,10 +5,12 @@ import { type ITeachingExperience } from '../interfaces/teaching-experience.inte
 import { type IConsultingExperience } from '../interfaces/consulting-experience.interface';
 import { type IAvailabilitySchedule } from '../interfaces/availability-schedule.interface';
 import { type IPricing } from '../interfaces/pricing.interface';
+import { TutorKycStatus } from '../enums/tutor-kyc-status.enum';
 import { TutorEducation } from './tutor-education.entity';
 import { TutorCertification } from './tutor-certification.entity';
 import { TutorWorkExperience } from './tutor-work-experience.entity';
 import { TutorPortfolioItem } from './tutor-portfolio-item.entity';
+import { TutorKyc } from './tutor-kyc.entity';
 
 @Entity('tutor_profiles')
 export class TutorProfile extends BaseEntity {
@@ -42,6 +44,17 @@ export class TutorProfile extends BaseEntity {
 
   @Column({ type: 'jsonb', nullable: true })
   pricing: IPricing;
+
+  @Column({
+    type: 'enum',
+    enum: TutorKycStatus,
+    name: 'kyc_status',
+    default: TutorKycStatus.PENDING,
+  })
+  kycStatus: TutorKycStatus;
+
+  @OneToMany(() => TutorKyc, (kycDocument) => kycDocument.tutorProfile)
+  kycDocuments: TutorKyc[];
 
   @OneToMany(() => TutorEducation, (education) => education.tutorProfile)
   education: TutorEducation[];

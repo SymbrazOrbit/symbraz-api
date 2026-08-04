@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { LearningMarketplaceService } from './learning-marketplace.service';
 import { ServiceListingProvider } from './providers/service-listing.provider';
 import { BookingLifecycleProvider } from './providers/booking-lifecycle.provider';
@@ -6,11 +7,14 @@ import { TutorProfileService } from '../tutor-profile/tutor-profile.service';
 import { WalletService } from '../wallet/wallet.service';
 import { CommunicationService } from '../communication/communication.service';
 import { BookingStatus } from './enums/booking-status.enum';
+import { ServiceStatus } from './enums/service-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
 
-describe('LearningMarketplaceService.completeBooking', () => {
+describe('LearningMarketplaceService', () => {
   let service: LearningMarketplaceService;
+  let listingProvider: { setStatus: jest.Mock };
   let bookingProvider: { complete: jest.Mock };
+  let tutorProfileService: { assertKycVerified: jest.Mock };
   let walletService: {
     createEscrowHold: jest.Mock;
     releaseEscrow: jest.Mock;
@@ -19,7 +23,11 @@ describe('LearningMarketplaceService.completeBooking', () => {
   };
 
   beforeEach(async () => {
+    listingProvider = { setStatus: jest.fn() };
     bookingProvider = { complete: jest.fn() };
+    tutorProfileService = {
+      assertKycVerified: jest.fn(() => Promise.resolve()),
+    };
     walletService = {
       createEscrowHold: jest.fn(),
       releaseEscrow: jest.fn(),
@@ -30,15 +38,50 @@ describe('LearningMarketplaceService.completeBooking', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LearningMarketplaceService,
-        { provide: ServiceListingProvider, useValue: {} },
+        { provide: ServiceListingProvider, useValue: listingProvider },
         { provide: BookingLifecycleProvider, useValue: bookingProvider },
-        { provide: TutorProfileService, useValue: {} },
+        { provide: TutorProfileService, useValue: tutorProfileService },
         { provide: WalletService, useValue: walletService },
         { provide: CommunicationService, useValue: {} },
       ],
     }).compile();
 
     service = module.get(LearningMarketplaceService);
+  });
+
+  describe('publishListing (KYC gate)', () => {
+    it('publishes a listing when the tutor is KYC-verified', async () => {
+      listingProvider.setStatus.mockResolvedValue({
+        id: 'listing-1',
+        status: ServiceStatus.PUBLISHED,
+      });
+
+      const result = await service.publishListing('listing-1', 'tutor-1');
+
+      expect(tutorProfileService.assertKycVerified).toHaveBeenCalledWith(
+        'tutor-1',
+        'Tutor KYC verification is required before offering services',
+      );
+      expect(listingProvider.setStatus).toHaveBeenCalledWith(
+        'listing-1',
+        'tutor-1',
+        ServiceStatus.PUBLISHED,
+      );
+      expect(result.status).toBe(ServiceStatus.PUBLISHED);
+    });
+
+    it('refuses to publish when the tutor is not KYC-verified', async () => {
+      tutorProfileService.assertKycVerified.mockRejectedValueOnce(
+        new ForbiddenException(
+          'Tutor KYC verification is required before offering services',
+        ),
+      );
+
+      await expect(
+        service.publishListing('listing-1', 'tutor-1'),
+      ).rejects.toThrow(ForbiddenException);
+      expect(listingProvider.setStatus).not.toHaveBeenCalled();
+    });
   });
 
   it('does not release escrow when only one party has confirmed', async () => {
