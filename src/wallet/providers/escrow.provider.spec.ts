@@ -26,7 +26,7 @@ describe('EscrowProvider', () => {
   const manager = {
     findOne: jest.fn(),
     create: jest.fn(),
-    save: jest.fn<(entity: object) => Promise<object>>(),
+    save: jest.fn(),
   };
 
   function hold(
@@ -106,7 +106,7 @@ describe('EscrowProvider', () => {
     it('releases escrow to a KYC-verified payee', async () => {
       const result = await provider.release(
         HOLD_ID,
-        EscrowReleaseTrigger.COMPLETION,
+        EscrowReleaseTrigger.SESSION_COMPLETED,
       );
 
       expect(tutorProfileService.assertKycVerified).toHaveBeenCalledWith(
@@ -114,7 +114,9 @@ describe('EscrowProvider', () => {
         'Tutor KYC verification is required before receiving payment',
       );
       expect(result.status).toBe(EscrowStatus.RELEASED);
-      expect(result.releaseTrigger).toBe(EscrowReleaseTrigger.COMPLETION);
+      expect(result.releaseTrigger).toBe(
+        EscrowReleaseTrigger.SESSION_COMPLETED,
+      );
     });
 
     it('refuses to release when the payee is not KYC-verified', async () => {
@@ -125,7 +127,7 @@ describe('EscrowProvider', () => {
       );
 
       await expect(
-        provider.release(HOLD_ID, EscrowReleaseTrigger.COMPLETION),
+        provider.release(HOLD_ID, EscrowReleaseTrigger.SESSION_COMPLETED),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -139,7 +141,7 @@ describe('EscrowProvider', () => {
       });
 
       await expect(
-        provider.release(HOLD_ID, EscrowReleaseTrigger.COMPLETION),
+        provider.release(HOLD_ID, EscrowReleaseTrigger.SESSION_COMPLETED),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -153,7 +155,7 @@ describe('EscrowProvider', () => {
       });
 
       await expect(
-        provider.release(HOLD_ID, EscrowReleaseTrigger.COMPLETION),
+        provider.release(HOLD_ID, EscrowReleaseTrigger.SESSION_COMPLETED),
       ).rejects.toThrow(BadRequestException);
     });
   });

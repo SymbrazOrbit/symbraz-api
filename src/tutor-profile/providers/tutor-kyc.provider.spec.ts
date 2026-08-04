@@ -10,10 +10,10 @@ describe('TutorKycProvider', () => {
   let provider: TutorKycProvider;
 
   const repo = {
-    create: jest.fn<(data: object) => TutorKyc>(),
-    save: jest.fn<(kyc: TutorKyc) => Promise<TutorKyc>>(),
-    find: jest.fn<(options: object) => Promise<TutorKyc[]>>(),
-    findOne: jest.fn<(options: object) => Promise<TutorKyc | null>>(),
+    create: jest.fn(),
+    save: jest.fn(),
+    find: jest.fn(),
+    findOne: jest.fn(),
   };
 
   beforeEach(async () => {
