@@ -75,6 +75,9 @@ export class UserResponseDto {
   @ApiProperty({ enum: UserRole, isArray: true })
   roles: UserRole[];
 
+  @ApiProperty({ enum: UserRole, nullable: true })
+  primaryRole: UserRole | null;
+
   @ApiProperty({ nullable: true })
   emailVerifiedAt: Date;
 
@@ -109,6 +112,7 @@ export class UserResponseDto {
     dto.accountType = user.accountType;
     dto.status = user.status;
     dto.roles = user.roles;
+    dto.primaryRole = user.primaryRole;
     dto.emailVerifiedAt = user.emailVerifiedAt;
     dto.phoneVerifiedAt = user.phoneVerifiedAt;
     dto.twoFactorEnabled = user.twoFactorEnabled;

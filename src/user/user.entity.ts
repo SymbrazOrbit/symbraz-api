@@ -79,6 +79,14 @@ export class User extends BaseEntity {
   })
   roles: UserRole[];
 
+  @Column({
+    type: 'enum',
+    enum: UserRole,
+    name: 'primary_role',
+    nullable: true,
+  })
+  primaryRole: UserRole | null;
+
   @Column({ name: 'email_verified_at', type: 'timestamptz', nullable: true })
   emailVerifiedAt: Date;
 

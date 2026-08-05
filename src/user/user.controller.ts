@@ -1,9 +1,10 @@
-import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserResponseDto } from './dtos/user-response.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
@@ -12,6 +13,8 @@ import {
 } from '@nestjs/swagger';
 import { ErrorResponseDto } from 'src/common/dtos/error-response.dto';
 import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import { SetPrimaryRoleDto } from './dtos/set-primary-role.dto';
+import { UpdateUserDto } from './dtos/update-user.dto';
 
 @ApiTags('Users')
 @ApiBearerAuth('access-token')
@@ -28,6 +31,47 @@ export class UserController {
     @CurrentUser() currentUser: ICurrentUser,
   ): Promise<UserResponseDto> {
     const user = await this.userService.getById(currentUser.id);
+
+    return UserResponseDto.fromEntity(user);
+  }
+
+  @Patch('me')
+  @ApiOperation({
+    summary: "Update the current user's profile fields",
+    description:
+      'Used both for onboarding (country/city/timezone/preferredLanguage) and later profile editing.',
+  })
+  @ApiStandardResponse(UserResponseDto)
+  async updateCurrentUser(
+    @CurrentUser() currentUser: ICurrentUser,
+    @Body() dto: UpdateUserDto,
+  ): Promise<UserResponseDto> {
+    const user = await this.userService.updateMe(currentUser.id, dto);
+
+    return UserResponseDto.fromEntity(user);
+  }
+
+  @Patch('me/primary-role')
+  @ApiOperation({
+    summary: "Set which of the current user's roles is primary",
+    description:
+      'The role must already be present in roles (i.e. the corresponding profile ' +
+      'must already exist) before it can be set as primary. Used when a user holds ' +
+      'multiple roles and wants to change which dashboard they land on by default.',
+  })
+  @ApiStandardResponse(UserResponseDto)
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description: 'The caller does not hold the requested role yet',
+  })
+  async setPrimaryRole(
+    @CurrentUser() currentUser: ICurrentUser,
+    @Body() dto: SetPrimaryRoleDto,
+  ): Promise<UserResponseDto> {
+    const user = await this.userService.setPrimaryRole(
+      currentUser.id,
+      dto.role,
+    );
 
     return UserResponseDto.fromEntity(user);
   }

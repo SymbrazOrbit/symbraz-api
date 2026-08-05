@@ -5,8 +5,6 @@ import { DisputeProvider } from './providers/dispute.provider';
 import { UserService } from '../user/user.service';
 import { WalletService } from '../wallet/wallet.service';
 import { BookingLifecycleProvider } from '../learning-marketplace/providers/booking-lifecycle.provider';
-import { ContractProvider } from '../talent-marketplace/providers/contract.provider';
-import { MilestoneProvider } from '../talent-marketplace/providers/milestone.provider';
 import { AdminRole } from './enums/admin-role.enum';
 import { UserStatus } from '../common/enums/user-status.enum';
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
@@ -16,6 +14,7 @@ import { Dispute } from './entities/dispute.entity';
 import { BookingStatus } from '../learning-marketplace/enums/booking-status.enum';
 import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { TalentMarketplaceService } from 'src/talent-marketplace/talent-marketplace.service';
 
 const MILESTONE_RELATED_ENTITY_TYPE = 'milestone';
 
@@ -28,8 +27,7 @@ export class AdminService {
     private readonly userService: UserService,
     private readonly walletService: WalletService,
     private readonly bookingLifecycleProvider: BookingLifecycleProvider,
-    private readonly contractProvider: ContractProvider,
-    private readonly milestoneProvider: MilestoneProvider,
+    private readonly talentMarketplaceService: TalentMarketplaceService,
   ) {}
 
   async assignAdminRole(userId: string, role: AdminRole, assignedBy: string) {
@@ -146,7 +144,7 @@ export class AdminService {
     contractId: string,
     escrowHoldId?: string,
   ): Promise<void> {
-    await this.contractProvider.assertPartyToContract(contractId, userId);
+    await this.talentMarketplaceService.assertContractParty(contractId, userId);
 
     if (escrowHoldId) {
       const hold = await this.walletService.getEscrowHold(escrowHoldId);
@@ -157,7 +155,7 @@ export class AdminService {
         );
       }
 
-      await this.milestoneProvider.assertBelongsToContract(
+      await this.talentMarketplaceService.assertMilestoneBelongsToContract(
         hold.relatedEntityId,
         contractId,
       );
@@ -261,7 +259,7 @@ export class AdminService {
       resolution === DisputeResolution.RELEASE_TO_PAYEE
         ? MilestoneStatus.PAID
         : MilestoneStatus.CANCELLED;
-    await this.milestoneProvider.resolveDispute(
+    await this.talentMarketplaceService.resolveMilestoneDispute(
       hold.relatedEntityId,
       targetStatus,
     );

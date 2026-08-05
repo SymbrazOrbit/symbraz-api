@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -9,6 +10,7 @@ import { User } from '../user.entity';
 import { ICreateUserPayload } from '../interfaces/create-user-payload.interface';
 import { UserStatus } from '../../common/enums/user-status.enum';
 import { UserRole } from 'src/common/enums/user-role.enum';
+import { IUpdateUserPayload } from '../interfaces/update-user-payload.interface';
 
 @Injectable()
 export class UserCoreProvider {
@@ -68,12 +70,37 @@ export class UserCoreProvider {
 
   async addRole(id: string, role: UserRole): Promise<User> {
     const user = await this.findById(id);
+    let changed = false;
 
     if (!user.roles.includes(role)) {
       user.roles = [...user.roles, role];
-      await this.userRepository.save(user);
+      changed = true;
     }
 
-    return user;
+    if (!user.primaryRole) {
+      user.primaryRole = role;
+      changed = true;
+    }
+
+    return changed ? this.userRepository.save(user) : user;
+  }
+
+  async setPrimaryRole(id: string, role: UserRole): Promise<User> {
+    const user = await this.findById(id);
+
+    if (!user.roles.includes(role)) {
+      throw new BadRequestException(
+        'You must hold this role before setting it as primary',
+      );
+    }
+
+    user.primaryRole = role;
+    return this.userRepository.save(user);
+  }
+
+  async update(id: string, payload: IUpdateUserPayload): Promise<User> {
+    const user = await this.findById(id);
+    Object.assign(user, payload);
+    return this.userRepository.save(user);
   }
 }

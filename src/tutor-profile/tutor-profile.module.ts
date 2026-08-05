@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { TutorProfile } from './entities/tutor-profile.entity';
 import { TutorEducation } from './entities/tutor-education.entity';
@@ -15,6 +15,7 @@ import { TutorWorkExperienceProvider } from './providers/tutor-work-experience.p
 import { TutorPortfolioProvider } from './providers/tutor-portfolio.provider';
 import { TutorKycProvider } from './providers/tutor-kyc.provider';
 import { UserModule } from '../user/user.module';
+import { AdminModule } from 'src/admin/admin.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { UserModule } from '../user/user.module';
       TutorPortfolioItem,
       TutorKyc,
     ]),
+    forwardRef(() => AdminModule),
     UserModule,
   ],
   controllers: [TutorProfileController],

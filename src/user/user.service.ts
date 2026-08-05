@@ -4,6 +4,7 @@ import { ICreateUserPayload } from './interfaces/create-user-payload.interface';
 import { User } from './user.entity';
 import { UserStatus } from '../common/enums/user-status.enum';
 import { UserRole } from 'src/common/enums/user-role.enum';
+import { IUpdateUserPayload } from './interfaces/update-user-payload.interface';
 
 @Injectable()
 export class UserService {
@@ -31,5 +32,13 @@ export class UserService {
 
   async addRole(id: string, role: UserRole): Promise<User> {
     return this.coreProvider.addRole(id, role);
+  }
+
+  async setPrimaryRole(id: string, role: UserRole): Promise<User> {
+    return this.coreProvider.setPrimaryRole(id, role);
+  }
+
+  async updateMe(id: string, payload: IUpdateUserPayload): Promise<User> {
+    return this.coreProvider.update(id, payload);
   }
 }

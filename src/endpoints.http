@@ -14,17 +14,42 @@ POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
-  "firstName": "fatima",
-  "lastName": "Aminu",
-  "displayName": "Fatima",
-  "email": "fatimaaminu.obi@example.com",
-  "phone": "+23480123456789",
+  "firstName": "Test",
+  "lastName": "User",
+  "displayName": "Test",
+  "email": "testuser@example.com",
+  "phone": "+2348012341671",
   "password": "Str0ng!PassNow",
   "country": "Nigeria",
   "state": "FCT",
   "city": "Abuja",
   "timezone": "Africa/Lagos",
   "preferredLanguage": "en"
+}
+
+### Update current user's profile fields (onboarding / later editing)
+# @name updateCurrentUser
+PATCH http://localhost:3000/users/me
+Content-Type: application/json
+Authorization: Bearer {{register.response.body.accessToken}}
+
+{
+  "country": "Nigeria",
+  "state": "Lagos",
+  "city": "Lagos",
+  "timezone": "Africa/Lagos",
+  "preferredLanguage": "en"
+}
+
+### Set primary role (requires the role to already exist on the user,
+### i.e. run after a profile-creation request such as POST /tutor-profiles/me)
+# @name setPrimaryRole
+PATCH http://localhost:3000/users/me/primary-role
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OWQwZDQ2OS1kMGQyLTQ2ODAtYWVmOS03NmRjNWNmMTYzMDgiLCJlbWFpbCI6InRlc3R1c2VyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MTE0NjAsImV4cCI6MTc4NTk2NTQ2MH0.9G4OW5WgA6QPjgwTPtUJSpIoCcZ4MQxvYE7VUjWJndA
+
+{
+  "role": "tutor"
 }
 
 ### Register - second user (will be invited as an org member)
@@ -52,13 +77,13 @@ POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-  "email": "fatimaaminu.obi@example.com",
+  "email": "testuser@example.com",
   "password": "Str0ng!PassNow"
 }
 
 ### Get current user (requires access token)
 GET http://localhost:3000/auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2Mi03YjNjLTRmMGItYjk2Yy01MjVkOGFiZmMwZjkiLCJlbWFpbCI6ImZhdGltYWFtaW51Lm9iaUBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg1NjUwNzgzLCJleHAiOjE3ODU3MDQ3ODN9.hF47nqgtUHneSTfYuzmY7KMzaUOghdfDhKKsoZEbwzk
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhNGQ2MjFiOS0yMjNmLTQ2YjYtYmNjYy1mZmQwYWRiOWY0NDEiLCJlbWFpbCI6ImZhdGltYWFtaW51QGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MDg3MDksImV4cCI6MTc4NTk2MjcwOX0.ZBi_a38LXWe_cNIvA8ck8ZupYFATGl3VyQL-HCy4Sp0
 
 ### Refresh token (rotates: old refresh token becomes invalid after this call)
 # @name refreshed
@@ -84,7 +109,7 @@ Content-Type: application/json
 
 ### Get current user profile
 GET http://localhost:3000/users/me
-Authorization: Bearer {{register.response.body.accessToken}}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhNGQ2MjFiOS0yMjNmLTQ2YjYtYmNjYy1mZmQwYWRiOWY0NDEiLCJlbWFpbCI6ImZhdGltYWFtaW51QGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MDg5MjMsImV4cCI6MTc4NTk2MjkyM30.4vRipDr22pmjknJVjxBDKvreQTrgRXnu-1X2lc5Yxys
 
 ### Get registerMember's profile (id used later when inviting them to the org)
 # @name registerMemberProfile
@@ -261,7 +286,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ### Create/get my tutor profile (grants TUTOR role)
 # @name createTutorProfile
 POST http://localhost:3000/tutor-profiles/me
-Authorization: Bearer {{registerMember.response.body.accessToken}}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OWQwZDQ2OS1kMGQyLTQ2ODAtYWVmOS03NmRjNWNmMTYzMDgiLCJlbWFpbCI6InRlc3R1c2VyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MTE0NjAsImV4cCI6MTc4NTk2NTQ2MH0.9G4OW5WgA6QPjgwTPtUJSpIoCcZ4MQxvYE7VUjWJndA
 
 ### Update tutor profile
 PATCH http://localhost:3000/tutor-profiles/me
