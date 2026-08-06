@@ -10,15 +10,15 @@
 
 ### Register - primary user (will own the organization)
 # @name register
-POST http://localhost:3000/auth/register
+POST https://symbraz-api.onrender.com/auth/register
 Content-Type: application/json
 
 {
   "firstName": "Test",
-  "lastName": "User",
-  "displayName": "Test",
-  "email": "testuser@example.com",
-  "phone": "+2348012341671",
+  "lastName": "learner",
+  "displayName": "Test learner",
+  "email": "testlearner@example.com",
+  "phone": "+2348012343674",
   "password": "Str0ng!PassNow",
   "country": "Nigeria",
   "state": "FCT",
@@ -265,8 +265,8 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ########################################
 
 ### Create/get my learner profile (grants LEARNER role)
-POST http://localhost:3000/learner-profiles/me
-Authorization: Bearer {{register.response.body.accessToken}}
+POST https://symbraz-api.onrender.com/learner-profiles/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhYzdhMmZiYS1iNjM1LTQzMGMtYjJjMS1mMmFjNzNkNmY0OTIiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5ODEwMTcsImV4cCI6MTc4NTk4MTAyMH0.ZRnoCrUkiMbGpYAK7oUqmYoC5NCq6NtzgOmh1ec5NqI
 
 ### Update learner profile
 PATCH http://localhost:3000/learner-profiles/me
@@ -286,8 +286,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ### Create/get my tutor profile (grants TUTOR role)
 # @name createTutorProfile
 POST http://localhost:3000/tutor-profiles/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OWQwZDQ2OS1kMGQyLTQ2ODAtYWVmOS03NmRjNWNmMTYzMDgiLCJlbWFpbCI6InRlc3R1c2VyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MTE0NjAsImV4cCI6MTc4NTk2NTQ2MH0.9G4OW5WgA6QPjgwTPtUJSpIoCcZ4MQxvYE7VUjWJndA
-
+Authorization: Bearer 
 ### Update tutor profile
 PATCH http://localhost:3000/tutor-profiles/me
 Content-Type: application/json

@@ -15,6 +15,7 @@ async function bootstrap() {
     'http://localhost:3001',
     'http://localhost:3002',
     'https://symbraz-frontend.vercel.app',
+    'https://symbraz-api.onrender.com',
   ];
 
   app.enableCors({

@@ -23,9 +23,8 @@ import { RefreshTokenProvider } from './providers/refresh-token.provider';
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
         signOptions: {
-          expiresIn: configService.get<number>(
-            'JWT_ACCESS_EXPIRY_SECONDS',
-            900,
+          expiresIn: Number(
+            configService.get<string>('JWT_ACCESS_EXPIRY_SECONDS', '21600'),
           ),
         },
       }),
