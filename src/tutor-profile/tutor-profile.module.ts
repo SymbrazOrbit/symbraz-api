@@ -16,6 +16,7 @@ import { TutorPortfolioProvider } from './providers/tutor-portfolio.provider';
 import { TutorKycProvider } from './providers/tutor-kyc.provider';
 import { UserModule } from '../user/user.module';
 import { AdminModule } from 'src/admin/admin.module';
+import { AuthModule } from 'src/auth/auth.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AdminModule } from 'src/admin/admin.module';
     ]),
     forwardRef(() => AdminModule),
     UserModule,
+    AuthModule
   ],
   controllers: [TutorProfileController],
   providers: [

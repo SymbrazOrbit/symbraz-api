@@ -73,11 +73,11 @@ Content-Type: application/json
 
 ### Login - primary user (use this if you already registered and just need fresh tokens)
 # @name login
-POST http://localhost:3000/auth/login
+POST https://symbraz-api.onrender.com/auth/login
 Content-Type: application/json
 
 {
-  "email": "testuser@example.com",
+  "email": "testlearner@example.com",
   "password": "Str0ng!PassNow"
 }
 

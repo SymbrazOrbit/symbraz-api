@@ -11,6 +11,7 @@ import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { UpdateEmployerProfileDto } from './dtos/update-employer-profile.dto';
 import { EmployerProfile } from './entities/employer-profile.entity';
 import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import { EmployerProfileCreationResponseDto } from './dtos/employer-profile-creation-response.dto';
 
 @ApiTags('Employer Profile')
 @ApiBearerAuth('access-token')
@@ -24,9 +25,11 @@ export class EmployerProfileController {
   @ApiOperation({
     summary: "Create (or fetch) the current user's employer profile",
     description:
-      'Also grants the EMPLOYER role on the account if not already present.',
+      'Also grants the EMPLOYER role on the account if not already present. ' +
+      'Returns fresh accessToken/refreshToken reflecting the newly granted role, ' +
+      'the frontend should replace its stored tokens with these.',
   })
-  @ApiStandardResponse(EmployerProfile, 201)
+  @ApiStandardResponse(EmployerProfileCreationResponseDto, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.employerProfileService.createOrGetMyProfile(user.id);
   }

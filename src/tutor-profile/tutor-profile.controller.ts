@@ -43,6 +43,7 @@ import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 import { PlatformRoleGuard } from '../admin/guards/platform-role.guard';
 import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorator';
 import { AdminRole } from '../admin/enums/admin-role.enum';
+import { TutorProfileCreationResponseDto } from './dtos/tutor-profile-creation-response.dto';
 
 @ApiTags('Tutor Profile')
 @ApiBearerAuth('access-token')
@@ -56,9 +57,11 @@ export class TutorProfileController {
     description:
       'Also grants the TUTOR role. Note: KYC gating (mandatory before receiving ' +
       'payment, offering services, or appearing in search) is enforced through ' +
-      'document submission and admin review, see the KYC document endpoints.',
+      'document submission and admin review, see the KYC document endpoints. ' +
+      'Returns fresh accessToken/refreshToken reflecting the newly granted role, ' +
+      'the frontend should replace its stored tokens with these.',
   })
-  @ApiStandardResponse(TutorProfile, 201)
+  @ApiStandardResponse(TutorProfileCreationResponseDto, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.tutorProfileService.createOrGetMyProfile(user.id);
   }

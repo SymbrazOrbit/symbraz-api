@@ -97,4 +97,9 @@ export class AuthService {
 
     return { accessToken, refreshToken };
   }
+
+  async issueTokensForUser(userId: string): Promise<IAuthTokens> {
+    const user = await this.userService.getById(userId);
+    return this.issueTokens(user.id, user.email, user.roles);
+  }
 }

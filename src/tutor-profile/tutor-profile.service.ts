@@ -21,6 +21,8 @@ import { TutorPortfolioItem } from './entities/tutor-portfolio-item.entity';
 import { TutorKyc } from './entities/tutor-kyc.entity';
 import { TutorKycStatus } from './enums/tutor-kyc-status.enum';
 import { CreateCertificationDto } from './dtos/create-certification.dto';
+import { AuthService } from 'src/auth/auth.service';
+import { IProfileCreationResult } from 'src/common/interfaces/profile-creation-result.interface';
 
 @Injectable()
 export class TutorProfileService {
@@ -32,14 +34,20 @@ export class TutorProfileService {
     private readonly portfolioProvider: TutorPortfolioProvider,
     private readonly kycProvider: TutorKycProvider,
     private readonly userService: UserService,
+    private readonly authService: AuthService,
   ) {}
 
-  async createOrGetMyProfile(userId: string): Promise<TutorProfile> {
+  async createOrGetMyProfile(
+    userId: string,
+  ): Promise<IProfileCreationResult<TutorProfile>> {
     const profile = await this.coreProvider.getOrCreateForUser(userId);
 
     await this.userService.addRole(userId, UserRole.TUTOR);
 
-    return profile;
+    const { accessToken, refreshToken } =
+      await this.authService.issueTokensForUser(userId);
+
+    return { profile, accessToken, refreshToken };
   }
 
   async getByUserId(userId: string): Promise<TutorProfile> {

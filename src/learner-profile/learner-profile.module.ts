@@ -5,9 +5,10 @@ import { LearnerProfileService } from './learner-profile.service';
 import { LearnerProfileController } from './learner-profile.controller';
 import { LearnerProfileCoreProvider } from './providers/learner-profile-core.provider';
 import { UserModule } from '../user/user.module';
+import { AuthModule } from 'src/auth/auth.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([LearnerProfile]), UserModule],
+  imports: [TypeOrmModule.forFeature([LearnerProfile]), UserModule, AuthModule],
   controllers: [LearnerProfileController],
   providers: [LearnerProfileService, LearnerProfileCoreProvider],
   exports: [LearnerProfileService],

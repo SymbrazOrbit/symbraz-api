@@ -15,6 +15,7 @@ import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { UpdateLearnerProfileDto } from './dtos/update-learner-profile.dto';
 import { LearnerProfile } from './entities/learner-profile.entity';
 import { ApiStandardResponse } from 'src/common/decorators/api-standard-response.decorator';
+import { LearnerProfileCreationResponseDto } from './dtos/learner-profile-creation-response.dto';
 
 @ApiTags('Learner Profile')
 @ApiBearerAuth('access-token')
@@ -26,9 +27,11 @@ export class LearnerProfileController {
   @ApiOperation({
     summary: "Create (or fetch) the current user's learner profile",
     description:
-      'Also grants the LEARNER role on the account if not already present.',
+      'Also grants the LEARNER role on the account if not already present. ' +
+      'Returns fresh accessToken/refreshToken reflecting the newly granted role, ' +
+      'the frontend should replace its stored tokens with these.',
   })
-  @ApiStandardResponse(LearnerProfile, 201)
+  @ApiStandardResponse(LearnerProfileCreationResponseDto, 201)
   createOrGetMyProfile(@CurrentUser() user: ICurrentUser) {
     return this.learnerProfileService.createOrGetMyProfile(user.id);
   }

@@ -6,11 +6,13 @@ import { EmployerProfileController } from './employer-profile.controller';
 import { EmployerProfileCoreProvider } from './providers/employer-profile-core.provider';
 import { UserModule } from '../user/user.module';
 import { OrganizationModule } from '../organization/organization.module';
+import { AuthModule } from 'src/auth/auth.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([EmployerProfile]),
     UserModule,
+    AuthModule,
     OrganizationModule,
   ],
   controllers: [EmployerProfileController],

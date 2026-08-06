@@ -4,20 +4,28 @@ import { UpdateLearnerProfileDto } from './dtos/update-learner-profile.dto';
 import { LearnerProfile } from './entities/learner-profile.entity';
 import { UserService } from '../user/user.service';
 import { UserRole } from '../common/enums/user-role.enum';
+import { IProfileCreationResult } from 'src/common/interfaces/profile-creation-result.interface';
+import { AuthService } from 'src/auth/auth.service';
 
 @Injectable()
 export class LearnerProfileService {
   constructor(
     private readonly coreProvider: LearnerProfileCoreProvider,
     private readonly userService: UserService,
+    private readonly authService: AuthService,
   ) {}
 
-  async createOrGetMyProfile(userId: string): Promise<LearnerProfile> {
+  async createOrGetMyProfile(
+    userId: string,
+  ): Promise<IProfileCreationResult<LearnerProfile>> {
     const profile = await this.coreProvider.getOrCreateForUser(userId);
 
     await this.userService.addRole(userId, UserRole.LEARNER);
 
-    return profile;
+    const { accessToken, refreshToken } =
+      await this.authService.issueTokensForUser(userId);
+
+    return { profile, accessToken, refreshToken };
   }
 
   async getByUserId(userId: string): Promise<LearnerProfile> {
