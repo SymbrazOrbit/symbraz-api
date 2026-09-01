@@ -15,6 +15,7 @@ import { BookingStatus } from '../learning-marketplace/enums/booking-status.enum
 import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
 import { TalentMarketplaceService } from 'src/talent-marketplace/talent-marketplace.service';
+import { TutorProfileService } from 'src/tutor-profile/tutor-profile.service';
 
 const MILESTONE_RELATED_ENTITY_TYPE = 'milestone';
 
@@ -28,6 +29,7 @@ export class AdminService {
     private readonly walletService: WalletService,
     private readonly bookingLifecycleProvider: BookingLifecycleProvider,
     private readonly talentMarketplaceService: TalentMarketplaceService,
+    private readonly tutorProfileService: TutorProfileService,
   ) {}
 
   async assignAdminRole(userId: string, role: AdminRole, assignedBy: string) {
@@ -180,6 +182,20 @@ export class AdminService {
 
     if (dispute.escrowHoldId) {
       if (resolution === DisputeResolution.RELEASE_TO_PAYEE) {
+        if (dispute.relatedEntityType === DisputeRelatedEntityType.BOOKING) {
+          const hold = await this.walletService.getEscrowHold(
+            dispute.escrowHoldId,
+          );
+          const payeeUserId = await this.walletService.getWalletOwnerId(
+            hold.payeeWalletId,
+          );
+
+          await this.tutorProfileService.assertKycVerified(
+            payeeUserId,
+            'Tutor KYC verification is required before receiving payment',
+          );
+        }
+
         await this.walletService.releaseEscrow(
           dispute.escrowHoldId,
           EscrowReleaseTrigger.ADMIN_RESOLUTION,

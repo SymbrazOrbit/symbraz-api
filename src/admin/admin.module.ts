@@ -13,6 +13,7 @@ import { UserModule } from '../user/user.module';
 import { WalletModule } from '../wallet/wallet.module';
 import { LearningMarketplaceModule } from '../learning-marketplace/learning-marketplace.module';
 import { TalentMarketplaceModule } from '../talent-marketplace/talent-marketplace.module';
+import { TutorProfileModule } from 'src/tutor-profile/tutor-profile.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { TalentMarketplaceModule } from '../talent-marketplace/talent-marketplac
     UserModule,
     LearningMarketplaceModule,
     TalentMarketplaceModule,
+    forwardRef(() => TutorProfileModule),
     forwardRef(() => WalletModule),
   ],
   controllers: [AdminController],

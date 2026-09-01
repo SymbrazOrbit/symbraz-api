@@ -184,6 +184,11 @@ export class LearningMarketplaceService {
         booking.escrowHoldId,
         EscrowReleaseTrigger.SESSION_COMPLETED,
       );
+
+      await this.walletService.releaseEscrow(
+        booking.escrowHoldId,
+        EscrowReleaseTrigger.SESSION_COMPLETED,
+      );
     }
 
     return booking;

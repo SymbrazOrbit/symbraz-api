@@ -10,7 +10,7 @@
 
 ### Register - primary user (will own the organization)
 # @name register
-POST https://symbraz-api.onrender.com/auth/register
+POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
@@ -73,7 +73,7 @@ Content-Type: application/json
 
 ### Login - primary user (use this if you already registered and just need fresh tokens)
 # @name login
-POST https://symbraz-api.onrender.com/auth/login
+POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
@@ -83,7 +83,8 @@ Content-Type: application/json
 
 ### Get current user (requires access token)
 GET http://localhost:3000/auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhNGQ2MjFiOS0yMjNmLTQ2YjYtYmNjYy1mZmQwYWRiOWY0NDEiLCJlbWFpbCI6ImZhdGltYWFtaW51QGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MDg3MDksImV4cCI6MTc4NTk2MjcwOX0.ZBi_a38LXWe_cNIvA8ck8ZupYFATGl3VyQL-HCy4Sp0
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
+
 
 ### Refresh token (rotates: old refresh token becomes invalid after this call)
 # @name refreshed
@@ -119,6 +120,22 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2M
 ### Get a user by id (any authenticated user, no ownership check yet)
 GET http://localhost:3000/users/{{registerMemberProfile.response.body.id}}
 Authorization: Bearer {{register.response.body.accessToken}}
+
+POST http://localhost:3000/auth/verify-email/request
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
+
+POST http://localhost:3000/auth/verify-email/confirm
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
+Content-Type: application/json
+{ "code": "404741" }
+
+POST http://localhost:3000/auth/verify-phone/request
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
+
+POST http://localhost:3000/auth/verify-phone/confirm
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
+Content-Type: application/json
+{ "code": "646257" }
 
 
 ########################################
@@ -265,13 +282,13 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ########################################
 
 ### Create/get my learner profile (grants LEARNER role)
-POST https://symbraz-api.onrender.com/learner-profiles/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhYzdhMmZiYS1iNjM1LTQzMGMtYjJjMS1mMmFjNzNkNmY0OTIiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5ODEwMTcsImV4cCI6MTc4NTk4MTAyMH0.ZRnoCrUkiMbGpYAK7oUqmYoC5NCq6NtzgOmh1ec5NqI
+POST http://localhost:3000/learner-profiles/me
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
 
 ### Update learner profile
 PATCH http://localhost:3000/learner-profiles/me
 Content-Type: application/json
-Authorization: Bearer {{register.response.body.accessToken}}
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
 
 {
   "learningInterests": ["Backend Development"],
@@ -337,9 +354,9 @@ Authorization: Bearer {{register.response.body.accessToken}}
 // How you actually fund wallet for testing
 ### 1. Initiate a deposit
 # @name deposit
-POST {{baseUrl}}/wallet/me/deposits/initiate
-Content-Type: {{contentType}}
-Authorization: Bearer {{register.response.body.accessToken}}
+POST http://localhost:3000/wallet/me/deposits/initiate
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
 {
   "currency": "NGN",
@@ -347,9 +364,9 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### 2. Confirm it (this is the step that actually credits the balance)
-POST {{baseUrl}}/wallet/deposits/{{deposit.response.body.id}}/confirm
-Content-Type: {{contentType}}
-Authorization: Bearer {{register.response.body.accessToken}}
+POST http://localhost:3000/wallet/deposits/e44d47ed-271f-4428-85de-4221400e2a32/confirm
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
 {
   "succeeded": true,

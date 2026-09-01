@@ -6,7 +6,6 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { WalletCoreProvider } from './wallet-core.provider';
-import { TutorProfileService } from '../../tutor-profile/tutor-profile.service';
 import { EscrowHold } from '../entities/escrow-hold.entity';
 import { Wallet } from '../entities/wallet.entity';
 import { WalletTransaction } from '../entities/wallet-transaction.entity';
@@ -25,7 +24,6 @@ export class EscrowProvider {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly coreProvider: WalletCoreProvider,
-    private readonly tutorProfileService: TutorProfileService,
   ) {}
 
   async createHold(params: {
@@ -142,11 +140,6 @@ export class EscrowProvider {
       if (!payeeWallet) {
         throw new NotFoundException('Payee wallet not found');
       }
-
-      await this.tutorProfileService.assertKycVerified(
-        payeeWallet.userId,
-        'Tutor KYC verification is required before receiving payment',
-      );
 
       const payeeBalance = await this.coreProvider.getOrCreateBalanceLocked(
         manager,
