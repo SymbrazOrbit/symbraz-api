@@ -22,12 +22,17 @@ import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { RequireRoleGuard } from '../auth/guards/require-role.guard';
 import { RequireRole } from '../common/decorators/require-role.decorator';
+import { Public } from '../common/decorators/public.decorator';
 import { UserRole } from '../common/enums/user-role.enum';
 import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
 import { UpdateServiceListingDto } from './dtos/update-service-listing.dto';
 import { CreateBookingDto } from './dtos/create-booking.dto';
 import { CancelBookingDto } from './dtos/cancel-booking.dto';
 import { DisputeBookingDto } from './dtos/dispute-booking.dto';
+import { SearchServiceListingsQueryDto } from './dtos/search-service-listings-query.dto';
+import { ServiceListingSearchResponseDto } from './dtos/service-listing-search-result.dto';
+import { AvailabilityQueryDto } from './dtos/availability-query.dto';
+import { AvailabilityResponseDto } from './dtos/availability-slot-response.dto';
 import { ServiceListing } from './entities/service-listing.entity';
 import { Booking } from './entities/booking.entity';
 
@@ -91,6 +96,7 @@ export class LearningMarketplaceController {
     return this.service.listMyListings(user.id);
   }
 
+  @Public()
   @Get('service-listings/:id')
   @ApiOperation({ summary: 'Get a service listing by id' })
   @ApiOkResponse({ type: ServiceListing })
@@ -98,14 +104,40 @@ export class LearningMarketplaceController {
     return this.service.getListing(id);
   }
 
+  @Public()
   @Get('service-listings')
-  @ApiOperation({ summary: 'Search published service listings' })
-  @ApiOkResponse({ type: ServiceListing, isArray: true })
-  search(
-    @Query('category') category?: string,
-    @Query('deliveryMode') deliveryMode?: string,
+  @ApiOperation({
+    summary: "Search published, KYC-verified tutors' service listings",
+    description:
+      'Powers the learner-facing "Book a tutor" search. Supports free-text ' +
+      'search, category/deliveryMode/language/price filters, sorting and ' +
+      'pagination. Each result is enriched with a tutor summary (name, photo, ' +
+      'headline, years of experience) so the frontend does not need a second ' +
+      'call per card.',
+  })
+  @ApiOkResponse({ type: ServiceListingSearchResponseDto })
+  search(@Query() query: SearchServiceListingsQueryDto) {
+    return this.service.searchListings(query);
+  }
+
+  @Public()
+  @Get('service-listings/:id/availability')
+  @ApiOperation({
+    summary: 'Get open booking slots for a listing on a given date',
+    description:
+      "Derived from the tutor's weekly availability schedule minus their " +
+      'existing active bookings that day. Slot length defaults to 60 minutes.',
+  })
+  @ApiOkResponse({ type: AvailabilityResponseDto })
+  getAvailability(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: AvailabilityQueryDto,
   ) {
-    return this.service.searchListings({ category, deliveryMode });
+    return this.service.getAvailability(
+      id,
+      query.date,
+      query.durationMinutes ?? 60,
+    );
   }
 
   @UseGuards(RequireVerifiedGuard, RequireRoleGuard)

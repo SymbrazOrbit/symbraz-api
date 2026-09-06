@@ -21,11 +21,15 @@ export class WalletService {
     private readonly ledgerProvider: WalletLedgerProvider,
     private readonly escrowProvider: EscrowProvider,
     private readonly gatewayWebhookProvider: GatewayWebhookProvider,
-    private readonly userService: UserService,
   ) {}
 
   async getMyWallet(userId: string): Promise<Wallet> {
     return this.coreProvider.getOrCreateForUser(userId);
+  }
+
+  async getWalletOwnerId(walletId: string): Promise<string> {
+    const wallet = await this.coreProvider.findById(walletId);
+    return wallet.userId;
   }
 
   async getMyBalances(userId: string): Promise<WalletBalance[]> {

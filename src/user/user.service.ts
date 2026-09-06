@@ -41,4 +41,8 @@ export class UserService {
   async updateMe(id: string, payload: IUpdateUserPayload): Promise<User> {
     return this.coreProvider.update(id, payload);
   }
+
+  async markPhoneVerified(id: string): Promise<User> {
+    return this.coreProvider.markPhoneVerified(id);
+  }
 }

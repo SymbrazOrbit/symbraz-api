@@ -40,6 +40,45 @@ export class BookingLifecycleProvider {
     return booking;
   }
 
+  /**
+   * Same lookup as findById, but with the relations a display surface needs
+   * (listing title, learner/tutor display name and photo) so the frontend
+   * does not have to make a follow-up call per booking.
+   */
+  async findByIdWithRelations(id: string): Promise<Booking> {
+    const booking = await this.bookingRepository.findOne({
+      where: { id },
+      relations: ['serviceListing', 'learnerUser', 'tutorUser'],
+    });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
+
+    return booking;
+  }
+
+  /**
+   * Active (non-declined, non-cancelled) bookings for a tutor whose scheduled
+   * window overlaps the given range. Used by the availability endpoint to
+   * exclude already-booked time slots.
+   */
+  async listActiveForTutorInRange(
+    tutorUserId: string,
+    rangeStart: Date,
+    rangeEnd: Date,
+  ): Promise<Booking[]> {
+    return this.bookingRepository
+      .createQueryBuilder('booking')
+      .where('booking.tutor_user_id = :tutorUserId', { tutorUserId })
+      .andWhere('booking.status NOT IN (:...excludedStatuses)', {
+        excludedStatuses: [BookingStatus.DECLINED, BookingStatus.CANCELLED],
+      })
+      .andWhere('booking.scheduled_start_at < :rangeEnd', { rangeEnd })
+      .andWhere('booking.scheduled_end_at > :rangeStart', { rangeStart })
+      .getMany();
+  }
+
   async assertPartyToBooking(id: string, userId: string): Promise<Booking> {
     const booking = await this.findById(id);
 
@@ -201,10 +240,14 @@ export class BookingLifecycleProvider {
   async listForUser(userId: string): Promise<Booking[]> {
     return this.bookingRepository
       .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.serviceListing', 'serviceListing')
+      .leftJoinAndSelect('booking.learnerUser', 'learnerUser')
+      .leftJoinAndSelect('booking.tutorUser', 'tutorUser')
       .where(
         'booking.learner_user_id = :userId OR booking.tutor_user_id = :userId',
         { userId },
       )
+      .orderBy('booking.scheduled_start_at', 'DESC')
       .getMany();
   }
 

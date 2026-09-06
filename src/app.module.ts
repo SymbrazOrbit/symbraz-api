@@ -22,6 +22,7 @@ import { ResponseInterceptor } from './common/interceptors/response.interceptor'
 import { LearningMarketplaceModule } from './learning-marketplace/learning-marketplace.module';
 import { CommunicationModule } from './communication/communication.module';
 import { AdminModule } from './admin/admin.module';
+import { VerificationModule } from './verification/verification.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { AdminModule } from './admin/admin.module';
     LearningMarketplaceModule,
     CommunicationModule,
     AdminModule,
+    VerificationModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,

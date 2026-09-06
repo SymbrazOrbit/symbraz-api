@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ServiceListingProvider } from './providers/service-listing.provider';
+import { ServiceListingSearchProvider } from './providers/service-listing-search.provider';
 import { BookingLifecycleProvider } from './providers/booking-lifecycle.provider';
+import { AvailabilityProvider } from './providers/availability.provider';
 import { TutorProfileService } from '../tutor-profile/tutor-profile.service';
 import { WalletService } from '../wallet/wallet.service';
 import { CreateServiceListingDto } from './dtos/create-service-listing.dto';
@@ -12,6 +14,13 @@ import { ServiceStatus } from './enums/service-status.enum';
 import { BookingStatus } from './enums/booking-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
 import { CommunicationService } from '../communication/communication.service';
+import { SearchServiceListingsQueryDto } from './dtos/search-service-listings-query.dto';
+import { ServiceListingSearchResponseDto } from './dtos/service-listing-search-result.dto';
+import { AvailabilityResponseDto } from './dtos/availability-slot-response.dto';
+import {
+  toBookingDisplayResponse,
+  type BookingDisplayResponseDto,
+} from './dtos/booking-display-response.dto';
 
 // TODO: replace with Admin-configurable, per-category commission once the
 // Admin module exists (FRD section 6: "Configurable % by administrator, can
@@ -22,7 +31,9 @@ const DEFAULT_COMMISSION_PERCENT = 10;
 export class LearningMarketplaceService {
   constructor(
     private readonly listingProvider: ServiceListingProvider,
+    private readonly listingSearchProvider: ServiceListingSearchProvider,
     private readonly bookingProvider: BookingLifecycleProvider,
+    private readonly availabilityProvider: AvailabilityProvider,
     private readonly tutorProfileService: TutorProfileService,
     private readonly walletService: WalletService,
     private readonly communicationService: CommunicationService,
@@ -80,11 +91,22 @@ export class LearningMarketplaceService {
     return this.listingProvider.listByTutor(tutorUserId);
   }
 
-  async searchListings(filters: {
-    category?: string;
-    deliveryMode?: string;
-  }): Promise<ServiceListing[]> {
-    return this.listingProvider.listPublished(filters);
+  async searchListings(
+    filters: SearchServiceListingsQueryDto,
+  ): Promise<ServiceListingSearchResponseDto> {
+    return this.listingSearchProvider.search(filters);
+  }
+
+  async getAvailability(
+    serviceListingId: string,
+    date: string,
+    durationMinutes: number,
+  ): Promise<AvailabilityResponseDto> {
+    return this.availabilityProvider.getAvailabilityForListing(
+      serviceListingId,
+      date,
+      durationMinutes,
+    );
   }
 
   /**
@@ -184,6 +206,11 @@ export class LearningMarketplaceService {
         booking.escrowHoldId,
         EscrowReleaseTrigger.SESSION_COMPLETED,
       );
+
+      await this.walletService.releaseEscrow(
+        booking.escrowHoldId,
+        EscrowReleaseTrigger.SESSION_COMPLETED,
+      );
     }
 
     return booking;
@@ -203,11 +230,13 @@ export class LearningMarketplaceService {
     return booking;
   }
 
-  async getBooking(id: string): Promise<Booking> {
-    return this.bookingProvider.findById(id);
+  async getBooking(id: string): Promise<BookingDisplayResponseDto> {
+    const booking = await this.bookingProvider.findByIdWithRelations(id);
+    return toBookingDisplayResponse(booking);
   }
 
-  async listMyBookings(userId: string): Promise<Booking[]> {
-    return this.bookingProvider.listForUser(userId);
+  async listMyBookings(userId: string): Promise<BookingDisplayResponseDto[]> {
+    const bookings = await this.bookingProvider.listForUser(userId);
+    return bookings.map(toBookingDisplayResponse);
   }
 }

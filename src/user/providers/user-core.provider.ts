@@ -103,4 +103,10 @@ export class UserCoreProvider {
     Object.assign(user, payload);
     return this.userRepository.save(user);
   }
+
+  async markPhoneVerified(id: string): Promise<User> {
+    const user = await this.findById(id);
+    user.phoneVerifiedAt = new Date();
+    return this.userRepository.save(user);
+  }
 }

@@ -44,6 +44,7 @@ import { PlatformRoleGuard } from '../admin/guards/platform-role.guard';
 import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorator';
 import { AdminRole } from '../admin/enums/admin-role.enum';
 import { TutorProfileCreationResponseDto } from './dtos/tutor-profile-creation-response.dto';
+import { Public } from '../common/decorators/public.decorator';
 
 @ApiTags('Tutor Profile')
 @ApiBearerAuth('access-token')
@@ -75,6 +76,7 @@ export class TutorProfileController {
     return this.tutorProfileService.getByUserId(user.id);
   }
 
+  @Public()
   @Get(':id/full')
   @ApiOperation({
     summary:
@@ -82,7 +84,7 @@ export class TutorProfileController {
   })
   @ApiStandardResponse(TutorProfile)
   getFullProfileById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tutorProfileService.getFullProfileById(id);
+    return this.tutorProfileService.getPublicProfileById(id);
   }
 
   @Patch('me')
