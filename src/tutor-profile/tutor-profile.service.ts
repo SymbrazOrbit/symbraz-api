@@ -23,6 +23,10 @@ import { TutorKycStatus } from './enums/tutor-kyc-status.enum';
 import { CreateCertificationDto } from './dtos/create-certification.dto';
 import { AuthService } from 'src/auth/auth.service';
 import { IProfileCreationResult } from 'src/common/interfaces/profile-creation-result.interface';
+import {
+  toTutorProfilePublicResponse,
+  type TutorProfilePublicResponseDto,
+} from './dtos/tutor-profile-public-response.dto';
 
 @Injectable()
 export class TutorProfileService {
@@ -56,6 +60,19 @@ export class TutorProfileService {
 
   async getFullProfileById(id: string): Promise<TutorProfile> {
     return this.coreProvider.findByIdWithRelations(id);
+  }
+
+  /**
+   * Public, unauthenticated view of a tutor's full profile (used by the
+   * tutor detail page and anything else reachable before signup). Strips
+   * the nested User entity down to display-safe fields - see
+   * dtos/tutor-profile-public-response.dto.ts for why.
+   */
+  async getPublicProfileById(
+    id: string,
+  ): Promise<TutorProfilePublicResponseDto> {
+    const profile = await this.coreProvider.findByIdWithRelations(id);
+    return toTutorProfilePublicResponse(profile);
   }
 
   async updateMyProfile(

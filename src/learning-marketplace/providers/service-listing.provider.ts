@@ -7,7 +7,6 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ServiceListing } from '../entities/service-listing.entity';
 import { ServiceStatus } from '../enums/service-status.enum';
-import { TutorKycStatus } from '../../tutor-profile/enums/tutor-kyc-status.enum';
 import { CreateServiceListingDto } from '../dtos/create-service-listing.dto';
 import { UpdateServiceListingDto } from '../dtos/update-service-listing.dto';
 
@@ -81,33 +80,6 @@ export class ServiceListingProvider {
 
   async listByTutor(tutorUserId: string): Promise<ServiceListing[]> {
     return this.listingRepository.find({ where: { tutorUserId } });
-  }
-
-  async listPublished(filters: {
-    category?: string;
-    deliveryMode?: string;
-  }): Promise<ServiceListing[]> {
-    const query = this.listingRepository
-      .createQueryBuilder('listing')
-      .innerJoin('listing.tutorProfile', 'tutorProfile')
-      .where('listing.status = :status', { status: ServiceStatus.PUBLISHED })
-      .andWhere('tutorProfile.kycStatus = :kycStatus', {
-        kycStatus: TutorKycStatus.VERIFIED,
-      });
-
-    if (filters.category) {
-      query.andWhere('listing.category = :category', {
-        category: filters.category,
-      });
-    }
-
-    if (filters.deliveryMode) {
-      query.andWhere('listing.delivery_mode = :deliveryMode', {
-        deliveryMode: filters.deliveryMode,
-      });
-    }
-
-    return query.getMany();
   }
 
   private assertOwnership(listing: ServiceListing, tutorUserId: string): void {

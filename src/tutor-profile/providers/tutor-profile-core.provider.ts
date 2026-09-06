@@ -76,6 +76,7 @@ export class TutorProfileCoreProvider {
     const profile = await this.profileRepository.findOne({
       where: { id },
       relations: [
+        'user',
         'education',
         'certifications',
         'workExperience',

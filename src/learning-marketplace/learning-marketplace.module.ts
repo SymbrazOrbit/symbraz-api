@@ -11,6 +11,8 @@ import { WalletModule } from '../wallet/wallet.module';
 import { CommunicationModule } from 'src/communication/communication.module';
 import { UserModule } from '../user/user.module';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
+import { ServiceListingSearchProvider } from './providers/service-listing-search.provider';
+import { AvailabilityProvider } from './providers/availability.provider';
 
 @Module({
   imports: [
@@ -24,7 +26,9 @@ import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
   providers: [
     LearningMarketplaceService,
     ServiceListingProvider,
+    ServiceListingSearchProvider,
     BookingLifecycleProvider,
+    AvailabilityProvider,
     RequireVerifiedGuard,
   ],
   exports: [LearningMarketplaceService, BookingLifecycleProvider],
