@@ -25,13 +25,13 @@ export class ServiceListingSearchProvider {
       .innerJoinAndSelect('listing.tutorProfile', 'tutorProfile')
       .innerJoinAndSelect('listing.tutorUser', 'tutorUser')
       .where('listing.status = :status', { status: ServiceStatus.PUBLISHED })
-      .andWhere('tutorProfile.kyc_status = :kycStatus', {
+      .andWhere('tutorProfile.kycStatus = :kycStatus', {
         kycStatus: TutorKycStatus.VERIFIED,
       });
 
     if (filters.query) {
       query.andWhere(
-        '(listing.title ILIKE :query OR listing.short_description ILIKE :query OR :queryTag = ANY(listing.tags))',
+        '(listing.title ILIKE :query OR listing.shortDescription ILIKE :query OR :queryTag = ANY(listing.tags))',
         { query: `%${filters.query}%`, queryTag: filters.query },
       );
     }
@@ -49,7 +49,7 @@ export class ServiceListingSearchProvider {
     }
 
     if (filters.deliveryMode) {
-      query.andWhere('listing.delivery_mode = :deliveryMode', {
+      query.andWhere('listing.deliveryMode = :deliveryMode', {
         deliveryMode: filters.deliveryMode,
       });
     }
@@ -80,11 +80,11 @@ export class ServiceListingSearchProvider {
         query.orderBy('listing.price', 'DESC');
         break;
       case 'newest':
-        query.orderBy('listing.created_at', 'DESC');
+        query.orderBy('listing.createdAt', 'DESC');
         break;
       case 'relevance':
       default:
-        query.orderBy('listing.created_at', 'DESC');
+        query.orderBy('listing.createdAt', 'DESC');
         break;
     }
 

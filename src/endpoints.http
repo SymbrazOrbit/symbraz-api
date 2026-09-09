@@ -1,7 +1,9 @@
 ### Symbraz Connect API - Endpoint Tests (Auth + Organization)
 ### Requests are ordered so later ones can reuse earlier responses.
+# https://symbraz-api.onrender.com/service-listings?query=&sortBy=relevance&page=1&limit=12
+http://localhost:3001/service-listings?query=&sortBy=relevance&page=1&limit=12
 
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:3001
 @contentType = application/json
 
 ########################################
@@ -10,7 +12,7 @@
 
 ### Register - primary user (will own the organization)
 # @name register
-POST http://localhost:3000/auth/register
+POST http://localhost:3001/auth/register
 Content-Type: application/json
 
 {
@@ -29,7 +31,7 @@ Content-Type: application/json
 
 ### Update current user's profile fields (onboarding / later editing)
 # @name updateCurrentUser
-PATCH http://localhost:3000/users/me
+PATCH http://localhost:3001/users/me
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -44,7 +46,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ### Set primary role (requires the role to already exist on the user,
 ### i.e. run after a profile-creation request such as POST /tutor-profiles/me)
 # @name setPrimaryRole
-PATCH http://localhost:3000/users/me/primary-role
+PATCH http://localhost:3001/users/me/primary-role
 Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OWQwZDQ2OS1kMGQyLTQ2ODAtYWVmOS03NmRjNWNmMTYzMDgiLCJlbWFpbCI6InRlc3R1c2VyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MTE0NjAsImV4cCI6MTc4NTk2NTQ2MH0.9G4OW5WgA6QPjgwTPtUJSpIoCcZ4MQxvYE7VUjWJndA
 
@@ -54,7 +56,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OWQwZDQ2O
 
 ### Register - second user (will be invited as an org member)
 # @name registerMember
-POST http://localhost:3000/auth/register
+POST http://localhost:3001/auth/register
 Content-Type: application/json
 
 {
@@ -73,7 +75,7 @@ Content-Type: application/json
 
 ### Login - primary user (use this if you already registered and just need fresh tokens)
 # @name login
-POST http://localhost:3000/auth/login
+POST http://localhost:3001/auth/login
 Content-Type: application/json
 
 {
@@ -82,13 +84,13 @@ Content-Type: application/json
 }
 
 ### Get current user (requires access token)
-GET http://localhost:3000/auth/me
+GET http://localhost:3001/auth/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
 
 
 ### Refresh token (rotates: old refresh token becomes invalid after this call)
 # @name refreshed
-POST http://localhost:3000/auth/refresh
+POST http://localhost:3001/auth/refresh
 Content-Type: application/json
 
 {
@@ -96,7 +98,7 @@ Content-Type: application/json
 }
 
 ### Logout (revokes the given refresh token)
-POST http://localhost:3000/auth/logout
+POST http://localhost:3001/auth/logout
 Content-Type: application/json
 
 {
@@ -109,30 +111,30 @@ Content-Type: application/json
 ########################################
 
 ### Get current user profile
-GET http://localhost:3000/users/me
+GET http://localhost:3001/users/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhNGQ2MjFiOS0yMjNmLTQ2YjYtYmNjYy1mZmQwYWRiOWY0NDEiLCJlbWFpbCI6ImZhdGltYWFtaW51QGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MDg5MjMsImV4cCI6MTc4NTk2MjkyM30.4vRipDr22pmjknJVjxBDKvreQTrgRXnu-1X2lc5Yxys
 
 ### Get registerMember's profile (id used later when inviting them to the org)
 # @name registerMemberProfile
-GET http://localhost:3000/users/me
+GET http://localhost:3001/users/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2Mi03YjNjLTRmMGItYjk2Yy01MjVkOGFiZmMwZjkiLCJlbWFpbCI6ImZhdGltYWFtaW51Lm9iaUBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg1NjUxNDMwLCJleHAiOjE3ODU3MDU0MzB9.rUGXqASi8QL7APV3zwIPOI9K1UZKkB71ErOUbZ6cU4Y
 
 ### Get a user by id (any authenticated user, no ownership check yet)
-GET http://localhost:3000/users/{{registerMemberProfile.response.body.id}}
+GET http://localhost:3001/users/{{registerMemberProfile.response.body.id}}
 Authorization: Bearer {{register.response.body.accessToken}}
 
-POST http://localhost:3000/auth/verify-email/request
+POST http://localhost:3001/auth/verify-email/request
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
-POST http://localhost:3000/auth/verify-email/confirm
+POST http://localhost:3001/auth/verify-email/confirm
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 Content-Type: application/json
 { "code": "404741" }
 
-POST http://localhost:3000/auth/verify-phone/request
+POST http://localhost:3001/auth/verify-phone/request
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
-POST http://localhost:3000/auth/verify-phone/confirm
+POST http://localhost:3001/auth/verify-phone/confirm
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 Content-Type: application/json
 { "code": "646257" }
@@ -144,7 +146,7 @@ Content-Type: application/json
 
 ### Create organization (creator becomes OWNER automatically)
 # @name createOrg
-POST http://localhost:3000/organizations
+POST http://localhost:3001/organizations
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -166,15 +168,15 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### Get organization by id
-GET http://localhost:3000/organizations/{{createOrg.response.body.id}}
+GET http://localhost:3001/organizations/{{createOrg.response.body.id}}
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Get organization by slug (server-generated, copy from createOrg response if needed)
-GET http://localhost:3000/organizations/slug/{{createOrg.response.body.slug}}
+GET http://localhost:3001/organizations/slug/{{createOrg.response.body.slug}}
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Update organization (requires EDIT permission: OWNER/ADMIN, or MEMBER with EDIT verb)
-PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}
+PATCH http://localhost:3001/organizations/{{createOrg.response.body.id}}
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -184,13 +186,13 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### List members (requires active membership only, no specific verb)
-GET http://localhost:3000/organizations/{{createOrg.response.body.id}}/members
+GET http://localhost:3001/organizations/{{createOrg.response.body.id}}/members
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Invite member (requires ASSIGN permission: OWNER/ADMIN, or MEMBER with ASSIGN verb)
 ### uses registerMemberProfile.response.body.id, fetched earlier in the USERS section above
 # @name inviteMember
-POST http://localhost:3000/organizations/{{createOrg.response.body.id}}/members
+POST http://localhost:3001/organizations/{{createOrg.response.body.id}}/members
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -201,11 +203,11 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### Accept invite (member accepts their own invite, no org-permission check, just ownership of the invite)
-PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}/accept
+PATCH http://localhost:3001/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}/accept
 Authorization: Bearer {{registerMember.response.body.accessToken}}
 
 ### Update member role/permissions (requires ASSIGN permission)
-PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}
+PATCH http://localhost:3001/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -215,16 +217,16 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### Remove member (requires DELETE permission)
-DELETE http://localhost:3000/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}
+DELETE http://localhost:3001/organizations/{{createOrg.response.body.id}}/members/{{inviteMember.response.body.id}}
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### List verification documents (requires active membership only)
-GET http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications
+GET http://localhost:3001/organizations/{{createOrg.response.body.id}}/verifications
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Submit verification document (requires CREATE permission)
 # @name submitVerification
-POST http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications
+POST http://localhost:3001/organizations/{{createOrg.response.body.id}}/verifications
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -236,7 +238,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ### Review verification document
 ### NOT guarded by OrganizationRoleGuard yet (see README - platform admin action, pending Admin module).
 ### Any authenticated user can currently call this. Treat as local-testing only.
-PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications/{{submitVerification.response.body.id}}/review
+PATCH http://localhost:3001/organizations/{{createOrg.response.body.id}}/verifications/{{submitVerification.response.body.id}}/review
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -245,7 +247,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### Review verification document - rejection example
-PATCH http://localhost:3000/organizations/{{createOrg.response.body.id}}/verifications/{{submitVerification.response.body.id}}/review
+PATCH http://localhost:3001/organizations/{{createOrg.response.body.id}}/verifications/{{submitVerification.response.body.id}}/review
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -260,11 +262,11 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ########################################
 
 ### Get my visibility settings
-GET http://localhost:3000/profile/visibility/me
+GET http://localhost:3001/profile/visibility/me
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Update visibility settings
-PATCH http://localhost:3000/profile/visibility/me
+PATCH http://localhost:3001/profile/visibility/me
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -273,7 +275,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 }
 
 ### List my badges
-GET http://localhost:3000/profile/badges/me
+GET http://localhost:3001/profile/badges/me
 Authorization: Bearer {{register.response.body.accessToken}}
 
 
@@ -282,11 +284,11 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ########################################
 
 ### Create/get my learner profile (grants LEARNER role)
-POST http://localhost:3000/learner-profiles/me
+POST http://localhost:3001/learner-profiles/me
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
 
 ### Update learner profile
-PATCH http://localhost:3000/learner-profiles/me
+PATCH http://localhost:3001/learner-profiles/me
 Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
 
@@ -302,10 +304,10 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxM
 
 ### Create/get my tutor profile (grants TUTOR role)
 # @name createTutorProfile
-POST http://localhost:3000/tutor-profiles/me
+POST http://localhost:3001/tutor-profiles/me
 Authorization: Bearer 
 ### Update tutor profile
-PATCH http://localhost:3000/tutor-profiles/me
+PATCH http://localhost:3001/tutor-profiles/me
 Content-Type: application/json
 Authorization: Bearer {{registerMember.response.body.accessToken}}
 
@@ -316,7 +318,7 @@ Authorization: Bearer {{registerMember.response.body.accessToken}}
 }
 
 ### Add education
-POST http://localhost:3000/tutor-profiles/me/education
+POST http://localhost:3001/tutor-profiles/me/education
 Content-Type: application/json
 Authorization: Bearer {{registerMember.response.body.accessToken}}
 
@@ -327,7 +329,7 @@ Authorization: Bearer {{registerMember.response.body.accessToken}}
 }
 
 ### Get full tutor profile with relations
-GET http://localhost:3000/tutor-profiles/{{createTutorProfile.response.body.id}}/full
+GET http://localhost:3001/tutor-profiles/{{createTutorProfile.response.body.id}}/full
 Authorization: Bearer {{register.response.body.accessToken}}
 
 
@@ -336,11 +338,11 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ########################################
 
 ### Create/get my employer profile (grants EMPLOYER role)
-POST http://localhost:3000/employer-profiles/me
+POST http://localhost:3001/employer-profiles/me
 Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Update employer profile (organization-backed, no ownership check yet)
-PATCH http://localhost:3000/employer-profiles/me
+PATCH http://localhost:3001/employer-profiles/me
 Content-Type: application/json
 Authorization: Bearer {{register.response.body.accessToken}}
 
@@ -354,7 +356,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 // How you actually fund wallet for testing
 ### 1. Initiate a deposit
 # @name deposit
-POST http://localhost:3000/wallet/me/deposits/initiate
+POST http://localhost:3001/wallet/me/deposits/initiate
 Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
@@ -364,7 +366,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxM
 }
 
 ### 2. Confirm it (this is the step that actually credits the balance)
-POST http://localhost:3000/wallet/deposits/e44d47ed-271f-4428-85de-4221400e2a32/confirm
+POST http://localhost:3001/wallet/deposits/e44d47ed-271f-4428-85de-4221400e2a32/confirm
 Content-Type: application/json
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
