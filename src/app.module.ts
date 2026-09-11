@@ -7,7 +7,7 @@ import databaseConfig from './config/database.config';
 import appConfig from './config/app.config';
 import paymentGatewayConfig from './config/payment-gateway.config';
 import smtpConfig from './config/smtp.config';
-import twilioConfig from './config/twilio.config';
+import africastalkingConfig from './config/africastalking.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
@@ -35,7 +35,7 @@ import { VerificationModule } from './verification/verification.module';
         appConfig,
         paymentGatewayConfig,
         smtpConfig,
-        twilioConfig,
+        africastalkingConfig,
       ],
       envFilePath: ['.env'],
     }),

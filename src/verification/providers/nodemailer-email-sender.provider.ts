@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { IEmailSender } from '../interfaces/email-sender.interface';
@@ -11,15 +11,15 @@ export class NodemailerEmailSender implements IEmailSender, OnModuleInit {
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit(): Promise<void> {
-    const host = this.configService.get<string>('smtp.host');
-    const port = this.configService.get<number>('smtp.port');
-    const secure = this.configService.get<boolean>('smtp.secure');
-    const user = this.configService.get<string>('smtp.user');
-    const password = this.configService.get<string>('smtp.password');
+    const host = this.configService.get<string>('smtp.host') ?? '';
+    const port = this.configService.get<number>('smtp.port') ?? 587;
+    const secure = this.configService.get<boolean>('smtp.secure') ?? false;
+    const user = this.configService.get<string>('smtp.user') ?? '';
+    const password = this.configService.get<string>('smtp.password') ?? '';
 
     if (!host || !user || !password) {
       this.logger.warn(
-        'SMTP configuration is incomplete. Email sending will fail until all SMTP_* env vars are set.',
+        'SMTP configuration is incomplete. Email sending will fail until all SMTP_* env vars are set (e.g. Mailtrap credentials).',
       );
     }
 
@@ -42,7 +42,8 @@ export class NodemailerEmailSender implements IEmailSender, OnModuleInit {
   }
 
   async send(to: string, subject: string, body: string): Promise<void> {
-    const fromAddress = this.configService.get<string>('smtp.fromAddress');
+    const fromAddress =
+      this.configService.get<string>('smtp.fromAddress') || undefined;
 
     try {
       await this.transporter.sendMail({

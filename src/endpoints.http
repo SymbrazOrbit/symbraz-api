@@ -123,24 +123,24 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2M
 GET http://localhost:3001/users/{{registerMemberProfile.response.body.id}}
 Authorization: Bearer {{register.response.body.accessToken}}
 
-### Request email verification (code sent via SMTP in production, logged to console in dev)
+### Request email verification (code sent via SMTP / Mailtrap when SMTP_HOST is set, logged to console otherwise)
 # @name verifyEmailRequest
 POST http://localhost:3001/auth/verify-email/request
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
-### Confirm email verification (check server logs for code in dev, or your inbox in production)
+### Confirm email verification (check your Mailtrap inbox or server logs for the code)
 # @name verifyEmailConfirm
 POST http://localhost:3001/auth/verify-email/confirm
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 Content-Type: application/json
 { "code": "404741" }
 
-### Request phone verification (SMS code sent via Twilio in production, logged to console in dev)
+### Request phone verification (SMS code sent via Africa's Talking when AT_API_KEY is set, logged to console otherwise)
 # @name verifyPhoneRequest
 POST http://localhost:3001/auth/verify-phone/request
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
-### Confirm phone verification (check server logs for code in dev, or your phone in production)
+### Confirm phone verification (check your Africa's Talking dashboard or server logs for the code)
 # @name verifyPhoneConfirm
 POST http://localhost:3001/auth/verify-phone/confirm
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
