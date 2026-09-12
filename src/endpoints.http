@@ -48,10 +48,10 @@ Authorization: Bearer {{register.response.body.accessToken}}
 # @name setPrimaryRole
 PATCH http://localhost:3001/users/me/primary-role
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1OWQwZDQ2OS1kMGQyLTQ2ODAtYWVmOS03NmRjNWNmMTYzMDgiLCJlbWFpbCI6InRlc3R1c2VyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MTE0NjAsImV4cCI6MTc4NTk2NTQ2MH0.9G4OW5WgA6QPjgwTPtUJSpIoCcZ4MQxvYE7VUjWJndA
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODkyMjAxNTksImV4cCI6MTc4OTIyOTE1OX0.sN3xjBv4rl4vGP9p4ckDS4YChJmxaQIeimyf3bWywsU
 
 {
-  "role": "tutor"
+  "role": "learner"
 }
 
 ### Register - second user (will be invited as an org member)
@@ -75,17 +75,16 @@ Content-Type: application/json
 
 ### Login - primary user (use this if you already registered and just need fresh tokens)
 # @name login
-POST http://localhost:3001/auth/login
+POST https://symbraz-api.onrender.com/auth/login
 Content-Type: application/json
-
 {
-  "email": "testlearner@example.com",
-  "password": "Str0ng!PassNow"
+  "email": "aminubabafatima8@gmail.com",
+  "password": "Password@123"
 }
 
 ### Get current user (requires access token)
 GET http://localhost:3001/auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODkyMjAxNTksImV4cCI6MTc4OTIyOTE1OX0.sN3xjBv4rl4vGP9p4ckDS4YChJmxaQIeimyf3bWywsU
 
 
 ### Refresh token (rotates: old refresh token becomes invalid after this call)
@@ -112,7 +111,7 @@ Content-Type: application/json
 
 ### Get current user profile
 GET http://localhost:3001/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhNGQ2MjFiOS0yMjNmLTQ2YjYtYmNjYy1mZmQwYWRiOWY0NDEiLCJlbWFpbCI6ImZhdGltYWFtaW51QGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODU5MDg5MjMsImV4cCI6MTc4NTk2MjkyM30.4vRipDr22pmjknJVjxBDKvreQTrgRXnu-1X2lc5Yxys
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODkyMzE2MzQsImV4cCI6MTc4OTI0MDYzNH0.r37SY8ZJMo-Xawkm0JtO0TyKp4dAqefh_S6l5DVafv0
 
 ### Get registerMember's profile (id used later when inviting them to the org)
 # @name registerMemberProfile
@@ -125,8 +124,9 @@ Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Request email verification (code sent via SMTP / Mailtrap when SMTP_HOST is set, logged to console otherwise)
 # @name verifyEmailRequest
-POST http://localhost:3001/auth/verify-email/request
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
+# POST http://localhost:3001/auth/verify-email/request
+https://symbraz-api.onrender.com/auth/verify-email/request
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjAyYzY3ZC00MDlkLTRkNDItYWZhZS0yMzkwYjAxMWI2ZWMiLCJlbWFpbCI6ImFtaW51YmFiYWZhdGltYThAZ21haWwuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODkyMzMxMDgsImV4cCI6MTc4OTI1NDcwOH0.r3Np67YXGs4M8J-jb07vs86SDKpRdliEw5tIiqVFHKk
 
 ### Confirm email verification (check your Mailtrap inbox or server logs for the code)
 # @name verifyEmailConfirm
@@ -135,12 +135,12 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxM
 Content-Type: application/json
 { "code": "404741" }
 
-### Request phone verification (SMS code sent via Africa's Talking when AT_API_KEY is set, logged to console otherwise)
+### Request phone verification (SMS code sent via Vonage when VONAGE_API_KEY is set, logged to console otherwise)
 # @name verifyPhoneRequest
 POST http://localhost:3001/auth/verify-phone/request
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
 
-### Confirm phone verification (check your Africa's Talking dashboard or server logs for the code)
+### Confirm phone verification (check your phone or server logs for the code)
 # @name verifyPhoneConfirm
 POST http://localhost:3001/auth/verify-phone/confirm
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODgyNjgxMTQsImV4cCI6MTc4ODI3NzExNH0.re9nQwV6ZOGeLg3G434nYn4_h8kbSB3KfffZW2-ttjE
@@ -293,7 +293,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Create/get my learner profile (grants LEARNER role)
 POST http://localhost:3001/learner-profiles/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODkyMjAxNTksImV4cCI6MTc4OTIyOTE1OX0.sN3xjBv4rl4vGP9p4ckDS4YChJmxaQIeimyf3bWywsU
 
 ### Update learner profile
 PATCH http://localhost:3001/learner-profiles/me
