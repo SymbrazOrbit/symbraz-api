@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { VerificationCode } from './entities/verification-code.entity';
 import { VerificationService } from './verification.service';
@@ -8,13 +8,20 @@ import { VerificationCodeProvider } from './providers/verification-code.provider
 import { ConsoleEmailSender } from './providers/console-email-sender.provider';
 import { ConsoleSmsSender } from './providers/console-sms-sender.provider';
 import { NodemailerEmailSender } from './providers/nodemailer-email-sender.provider';
-import { AfricasTalkingSmsSender } from './providers/africastalking-sms-sender.provider';
 import { EMAIL_SENDER } from './interfaces/email-sender.interface';
 import { SMS_SENDER } from './interfaces/sms-sender.interface';
 import { UserModule } from '../user/user.module';
+import vonageConfig from 'src/config/vonage.config';
+import smtpConfig from 'src/config/smtp.config';
+import { VonageSmsSender } from './providers/vonage-sms-sender.provider';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([VerificationCode]), UserModule],
+  imports: [
+    TypeOrmModule.forFeature([VerificationCode]),
+    ConfigModule.forFeature(vonageConfig),
+    ConfigModule.forFeature(smtpConfig),
+    UserModule,
+  ],
   controllers: [VerificationController],
   providers: [
     VerificationService,
@@ -33,11 +40,8 @@ import { UserModule } from '../user/user.module';
     {
       provide: SMS_SENDER,
       useFactory: (config: ConfigService) => {
-        const apiKey = config.get<string>('africastalking.apiKey');
-        if (apiKey) {
-          return new AfricasTalkingSmsSender(config);
-        }
-        return new ConsoleSmsSender();
+        const apiKey = config.get<string>('vonage.apiKey');
+        return apiKey ? new VonageSmsSender(config) : new ConsoleSmsSender();
       },
       inject: [ConfigService],
     },

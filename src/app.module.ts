@@ -7,7 +7,7 @@ import databaseConfig from './config/database.config';
 import appConfig from './config/app.config';
 import paymentGatewayConfig from './config/payment-gateway.config';
 import smtpConfig from './config/smtp.config';
-import africastalkingConfig from './config/africastalking.config';
+import africastalkingConfig from './config/vonage.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
