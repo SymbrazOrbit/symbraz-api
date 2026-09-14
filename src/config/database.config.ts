@@ -10,4 +10,5 @@ export default registerAs('database', () => ({
   synchronize: process.env.DB_SYNCHRONIZE === 'true',
   logging: process.env.DB_LOGGING === 'true',
   autoLoadEntities: true,
+  url: process.env.DATABASE_URL
 }));

@@ -6,5 +6,6 @@ export default registerAs('smtp', () => ({
   secure: process.env.SMTP_SECURE === 'true',
   user: process.env.SMTP_USER || '',
   password: process.env.SMTP_PASSWORD || '',
+  exposeVerificationCode: process.env.EXPOSE_VERIFICATION_CODE,
   fromAddress: process.env.SMTP_FROM_ADDRESS || '',
 }));
