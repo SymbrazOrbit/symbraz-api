@@ -2,46 +2,88 @@ import { Inject, Injectable } from '@nestjs/common';
 import { VerificationCodeProvider } from './providers/verification-code.provider';
 import { VerificationType } from './enums/verification-type.enum';
 import { UserService } from '../user/user.service';
-import { EMAIL_SENDER, type IEmailSender } from './interfaces/email-sender.interface';
+import {
+  EMAIL_SENDER,
+  type IEmailSender,
+} from './interfaces/email-sender.interface';
 import { SMS_SENDER, type ISmsSender } from './interfaces/sms-sender.interface';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class VerificationService {
+  private readonly exposeCodeInResponse: boolean;
+
   constructor(
     private readonly codeProvider: VerificationCodeProvider,
     private readonly userService: UserService,
+    private readonly configService: ConfigService,
     @Inject(EMAIL_SENDER) private readonly emailSender: IEmailSender,
     @Inject(SMS_SENDER) private readonly smsSender: ISmsSender,
-  ) {}
+  ) {
+    this.exposeCodeInResponse =
+      this.configService.get<string>('smtp.exposeVerificationCode') === 'true';
+  }
 
-  async requestEmailVerification(userId: string): Promise<void> {
+  async requestEmailVerification(userId: string): Promise<{ code?: string }> {
     const user = await this.userService.getById(userId);
-    const code = await this.codeProvider.generate(userId, VerificationType.EMAIL);
+    const code = await this.codeProvider.generate(
+      userId,
+      VerificationType.EMAIL,
+    );
 
     await this.emailSender.send(
       user.email,
       'Verify your email',
       `Your Symbraz Connect verification code is ${code}. It expires in 10 minutes.`,
     );
+
+    return this.exposeCodeInResponse ? { code } : {};
   }
 
-  async confirmEmailVerification(userId: string, code: string): Promise<void> {
-    await this.codeProvider.verify(userId, VerificationType.EMAIL, code);
-    await this.userService.markEmailVerified(userId);
+  async confirmEmailVerification(
+    userId: string,
+    code: string,
+  ): Promise<{ success: boolean; message?: string }> {
+    try {
+      await this.codeProvider.verify(userId, VerificationType.EMAIL, code);
+      await this.userService.markEmailVerified(userId);
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : 'Verification failed',
+      };
+    }
   }
 
-  async requestPhoneVerification(userId: string): Promise<void> {
+  async requestPhoneVerification(userId: string): Promise<{ code?: string }> {
     const user = await this.userService.getById(userId);
-    const code = await this.codeProvider.generate(userId, VerificationType.PHONE);
+    const code = await this.codeProvider.generate(
+      userId,
+      VerificationType.PHONE,
+    );
 
     await this.smsSender.send(
       user.phone,
       `Your Symbraz Connect verification code is ${code}. It expires in 10 minutes.`,
     );
+
+    return this.exposeCodeInResponse ? { code } : {};
   }
 
-  async confirmPhoneVerification(userId: string, code: string): Promise<void> {
-    await this.codeProvider.verify(userId, VerificationType.PHONE, code);
-    await this.userService.markPhoneVerified(userId);
+  async confirmPhoneVerification(
+    userId: string,
+    code: string,
+  ): Promise<{ success: boolean; message?: string }> {
+    try {
+      await this.codeProvider.verify(userId, VerificationType.PHONE, code);
+      await this.userService.markPhoneVerified(userId);
+      return { success: true };
+    } catch (err) {
+      return {
+        success: false,
+        message: err instanceof Error ? err.message : 'Verification failed',
+      };
+    }
   }
 }

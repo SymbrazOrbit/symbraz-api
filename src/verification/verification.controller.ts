@@ -19,6 +19,7 @@ export class VerificationController {
     return this.verificationService.requestEmailVerification(user.id);
   }
 
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @Post('verify-email/confirm')
   @ApiOperation({ summary: 'Confirm the email verification code' })
   confirmEmailVerification(
@@ -35,6 +36,7 @@ export class VerificationController {
     return this.verificationService.requestPhoneVerification(user.id);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('verify-phone/confirm')
   @ApiOperation({ summary: 'Confirm the phone verification code' })
   confirmPhoneVerification(
