@@ -31,14 +31,18 @@ export class NodemailerEmailSender implements IEmailSender, OnModuleInit {
         user,
         pass: password,
       },
+      connectionTimeout: 5000,
+      greetingTimeout: 5000,
+      socketTimeout: 10000,
     });
 
-    try {
-      await this.transporter.verify();
-      this.logger.log('SMTP connection verified successfully');
-    } catch (error) {
-      this.logger.error('SMTP connection verification failed', error);
-    }
+    // Don't block app startup on this - verify in the background.
+    this.transporter
+      .verify()
+      .then(() => this.logger.log('SMTP connection verified successfully'))
+      .catch((error) =>
+        this.logger.error('SMTP connection verification failed', error),
+      );
   }
 
   async send(to: string, subject: string, body: string): Promise<void> {
