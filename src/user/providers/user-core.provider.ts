@@ -54,17 +54,14 @@ export class UserCoreProvider {
 
   async markEmailVerified(id: string): Promise<User> {
     const user = await this.findById(id);
-
     user.emailVerifiedAt = new Date();
-
-    return this.userRepository.save(user);
+    await this.maybeActivate(user);
+    return await this.userRepository.save(user);
   }
 
   async updateStatus(id: string, status: UserStatus): Promise<User> {
     const user = await this.findById(id);
-
     user.status = status;
-
     return this.userRepository.save(user);
   }
 
@@ -107,6 +104,20 @@ export class UserCoreProvider {
   async markPhoneVerified(id: string): Promise<User> {
     const user = await this.findById(id);
     user.phoneVerifiedAt = new Date();
-    return this.userRepository.save(user);
+    await this.maybeActivate(user);
+    return await this.userRepository.save(user);
+  }
+
+  private async maybeActivate(user: User): Promise<void> {
+    if (user.status !== UserStatus.PENDING_VERIFICATION) {
+      return; // don't clobber suspended/restricted/etc.
+    }
+
+    const emailOk = !!user.emailVerifiedAt;
+    const phoneOk = !user.phone || !!user.phoneVerifiedAt;
+
+    if (emailOk && phoneOk) {
+      user.status = UserStatus.ACTIVE;
+    }
   }
 }

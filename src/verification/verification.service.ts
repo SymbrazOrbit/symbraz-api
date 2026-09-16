@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import { VerificationCodeProvider } from './providers/verification-code.provider';
 import { VerificationType } from './enums/verification-type.enum';
 import { UserService } from '../user/user.service';
@@ -26,6 +26,11 @@ export class VerificationService {
 
   async requestEmailVerification(userId: string): Promise<{ code?: string }> {
     const user = await this.userService.getById(userId);
+
+    if (user.emailVerifiedAt) {
+      throw new ConflictException('Email is already verified.');
+    }
+
     const code = await this.codeProvider.generate(
       userId,
       VerificationType.EMAIL,
@@ -45,6 +50,12 @@ export class VerificationService {
     code: string,
   ): Promise<{ success: boolean; message?: string }> {
     try {
+      const user = await this.userService.getById(userId);
+
+      if (user.emailVerifiedAt) {
+        throw new ConflictException('Email is already verified.');
+      }
+
       await this.codeProvider.verify(userId, VerificationType.EMAIL, code);
       await this.userService.markEmailVerified(userId);
       return { success: true };
@@ -58,6 +69,15 @@ export class VerificationService {
 
   async requestPhoneVerification(userId: string): Promise<{ code?: string }> {
     const user = await this.userService.getById(userId);
+
+    if (!user.phone) {
+      throw new ConflictException('No phone number on file to verify.');
+    }
+
+    if (user.phoneVerifiedAt) {
+      throw new ConflictException('Phone number is already verified.');
+    }
+
     const code = await this.codeProvider.generate(
       userId,
       VerificationType.PHONE,
@@ -76,6 +96,12 @@ export class VerificationService {
     code: string,
   ): Promise<{ success: boolean; message?: string }> {
     try {
+      const user = await this.userService.getById(userId);
+
+      if (user.phoneVerifiedAt) {
+        throw new ConflictException('Phone number is already verified.');
+      }
+
       await this.codeProvider.verify(userId, VerificationType.PHONE, code);
       await this.userService.markPhoneVerified(userId);
       return { success: true };

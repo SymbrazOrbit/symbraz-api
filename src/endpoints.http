@@ -116,7 +116,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxM
 ### Get registerMember's profile (id used later when inviting them to the org)
 # @name registerMemberProfile
 GET http://localhost:3001/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5YjFkMDY2Mi03YjNjLTRmMGItYjk2Yy01MjVkOGFiZmMwZjkiLCJlbWFpbCI6ImZhdGltYWFtaW51Lm9iaUBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg1NjUxNDMwLCJleHAiOjE3ODU3MDU0MzB9.rUGXqASi8QL7APV3zwIPOI9K1UZKkB71ErOUbZ6cU4Y
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
 
 ### Get a user by id (any authenticated user, no ownership check yet)
 GET http://localhost:3001/users/{{registerMemberProfile.response.body.id}}
