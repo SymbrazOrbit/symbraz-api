@@ -37,6 +37,7 @@ export class RegisterDto {
     description: 'E.164 format preferred',
   })
   @IsString()
+  @IsOptional()
   phone: string;
 
   @ApiProperty({

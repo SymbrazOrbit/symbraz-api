@@ -17,10 +17,10 @@ Content-Type: application/json
 
 {
   "firstName": "Test",
-  "lastName": "Tutor",
-  "displayName": "Test Tutor",
-  "email": "testtutor@example.com",
-  "phone": "+23480123436745",
+  "lastName": "learner2",
+  "displayName": "Test Learner2",
+  "email": "testlearner2@example.com",
+  "phone": "+23480123436123",
   "password": "Str0ng!PassNow",
   "country": "Nigeria",
   "state": "FCT",
@@ -60,11 +60,10 @@ POST http://localhost:3001/auth/register
 Content-Type: application/json
 
 {
-  "firstName": "Tunde",
-  "lastName": "Bello",
+  "firstName": "Ada",
+  "lastName": "Ada",
   "displayName": "Tunde Bello",
-  "email": "tunde.bello@example.com",
-  "phone": "+2348023456789",
+  "email": "adaada@example.com",
   "password": "Str0ng!PassNow",
   "country": "Nigeria",
   "state": "Lagos",
@@ -78,8 +77,8 @@ Content-Type: application/json
 POST https://symbraz-api.onrender.com/auth/login
 Content-Type: application/json
 {
-  "email": "testtutor@example.com",
-  "password": "Password@123"
+  "email": "adaada@example.com",
+  "password": "Str0ng!PassNow"
 }
 
 ### Get current user (requires access token)
@@ -126,26 +125,26 @@ Authorization: Bearer {{register.response.body.accessToken}}
 # @name verifyEmailRequest
 # POST http://localhost:3001/auth/verify-email/request
 POST http://localhost:3001/auth/verify-email/request
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxY2Q3MmE0ZC0zN2M0LTRjMmYtYTc0NS00OGQxMGNlODJjMDAiLCJlbWFpbCI6InRlc3RsZWFybmVyMkBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5ODI2ODE5LCJleHAiOjE3ODk4MzU4MTl9.h9TFMSPRq-qtJv2cLhB1NXFgO_udoLeKJn-UuB5lDg4
 
 ### Confirm email verification (check your Mailtrap inbox or server logs for the code)
 # @name verifyEmailConfirm
 POST http://localhost:3001/auth/verify-email/confirm
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxY2Q3MmE0ZC0zN2M0LTRjMmYtYTc0NS00OGQxMGNlODJjMDAiLCJlbWFpbCI6InRlc3RsZWFybmVyMkBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5ODI2ODE5LCJleHAiOjE3ODk4MzU4MTl9.h9TFMSPRq-qtJv2cLhB1NXFgO_udoLeKJn-UuB5lDg4
 Content-Type: application/json
-{ "code": "171115" }
+{ "code": "385278" }
 
 ### Request phone verification (SMS code sent via Vonage when VONAGE_API_KEY is set, logged to console otherwise)
 # @name verifyPhoneRequest
 POST http://localhost:3001/auth/verify-phone/request
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxY2Q3MmE0ZC0zN2M0LTRjMmYtYTc0NS00OGQxMGNlODJjMDAiLCJlbWFpbCI6InRlc3RsZWFybmVyMkBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5ODI2ODE5LCJleHAiOjE3ODk4MzU4MTl9.h9TFMSPRq-qtJv2cLhB1NXFgO_udoLeKJn-UuB5lDg4
 
 ### Confirm phone verification (check your phone or server logs for the code)
 # @name verifyPhoneConfirm
 POST http://localhost:3001/auth/verify-phone/confirm
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxY2Q3MmE0ZC0zN2M0LTRjMmYtYTc0NS00OGQxMGNlODJjMDAiLCJlbWFpbCI6InRlc3RsZWFybmVyMkBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5ODI2ODE5LCJleHAiOjE3ODk4MzU4MTl9.h9TFMSPRq-qtJv2cLhB1NXFgO_udoLeKJn-UuB5lDg4
 Content-Type: application/json
-{ "code": "453107" }
+{ "code": "107202" }
 
 
 ########################################
