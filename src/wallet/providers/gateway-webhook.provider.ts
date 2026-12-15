@@ -6,11 +6,14 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GatewayProvider } from '../enums/gateway-provider.enum';
+import { CurrencyCode } from '../enums/currency-code.enum';
+import { PaystackPaymentDetails } from '../interfaces/paystack.interface';
 
 export interface GatewayWebhookEvent {
   kind: 'deposit' | 'withdrawal';
   succeeded: boolean;
   gatewayReference: string;
+  payment?: PaystackPaymentDetails;
 }
 
 const STRIPE_SIGNATURE_TOLERANCE_SECONDS = 300;
@@ -137,12 +140,23 @@ export class GatewayWebhookProvider {
     }
 
     switch (eventType) {
-      case 'charge.success':
+      case 'charge.success': {
+        const amountMinorUnits = this.readMinorUnits(data, 'amount');
+        const currency = this.readCurrency(data, 'currency');
+
+        if (!amountMinorUnits || !currency) {
+          throw new BadRequestException(
+            'Malformed Paystack webhook payment details',
+          );
+        }
+
         return {
           kind: 'deposit',
           succeeded: true,
           gatewayReference: reference,
+          payment: { amountMinorUnits, currency },
         };
+      }
       case 'charge.failed':
         return {
           kind: 'deposit',
@@ -248,6 +262,42 @@ export class GatewayWebhookProvider {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
       ? (value as Record<string, unknown>)
       : undefined;
+  }
+
+  private readMinorUnits(
+    object: Record<string, unknown>,
+    key: string,
+  ): string | undefined {
+    const value = object[key];
+
+    if (typeof value === 'string' && /^\d+$/.test(value)) {
+      return value;
+    }
+
+    if (
+      typeof value === 'number' &&
+      Number.isSafeInteger(value) &&
+      value >= 0
+    ) {
+      return value.toString();
+    }
+
+    return undefined;
+  }
+
+  private readCurrency(
+    object: Record<string, unknown>,
+    key: string,
+  ): CurrencyCode | undefined {
+    const value = object[key];
+
+    if (typeof value !== 'string') {
+      return undefined;
+    }
+
+    return Object.values(CurrencyCode).find(
+      (currency) => String(currency) === value,
+    );
   }
 
   private safeEqual(computed: string, provided: string): boolean {

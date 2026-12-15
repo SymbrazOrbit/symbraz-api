@@ -2,24 +2,14 @@ import { Injectable, BadRequestException } from '@nestjs/common';
 import { CurrencyCode } from '../enums/currency-code.enum';
 import { GatewayProvider } from '../enums/gateway-provider.enum';
 
-const PAYSTACK_CURRENCIES: CurrencyCode[] = [
-  CurrencyCode.NGN,
-  CurrencyCode.GHS,
-  CurrencyCode.ZAR,
-  CurrencyCode.KES,
-];
-
 @Injectable()
 export class GatewayRoutingProvider {
   resolve(currency: CurrencyCode): GatewayProvider {
-    if (PAYSTACK_CURRENCIES.includes(currency)) {
-      return GatewayProvider.PAYSTACK;
-    }
+    this.assertSupported(currency);
 
-    // Everything else routes to Stripe. Verify against the live Stripe
-    // account's supported settlement currencies before going to production,
-    // this list is not a guarantee of what Stripe will actually accept.
-    return GatewayProvider.STRIPE;
+    // Paystack test mode is the only deposit path in this release. Stripe
+    // stays in the repo, but no currency routes to it until its own ticket.
+    return GatewayProvider.PAYSTACK;
   }
 
   assertSupported(currency: CurrencyCode): void {

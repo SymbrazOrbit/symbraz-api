@@ -22,6 +22,8 @@ import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorat
 import { AdminRole } from '../admin/enums/admin-role.enum';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { InitiateDepositDto } from './dtos/initiate-deposit.dto';
+import { InitiateDepositResponseDto } from './dtos/initiate-deposit-response.dto';
+import { VerifyDepositQueryDto } from './dtos/verify-deposit-query.dto';
 import { ConfirmDepositDto } from './dtos/confirm-deposit.dto';
 import { RequestWithdrawalDto } from './dtos/request-withdrawal.dto';
 import { ConfirmWithdrawalDto } from './dtos/confirm-withdrawal.dto';
@@ -87,14 +89,18 @@ export class WalletController {
   @ApiOperation({
     summary: 'Initiate a deposit',
     description:
-      'Creates a PENDING transaction and resolves which gateway (Paystack/Stripe) would handle it. Does not credit the balance yet.',
+      'Creates a PENDING transaction and returns a Paystack authorizationUrl to redirect the user to. The balance is credited only after Paystack confirms the payment.',
   })
   @ApiResponse({
     status: 403,
     description:
       'Email and phone verification are required to perform this action',
   })
-  @ApiStandardResponse(WalletTransaction, 201)
+  @ApiResponse({
+    status: 502,
+    description: 'Payment gateway unavailable',
+  })
+  @ApiStandardResponse(InitiateDepositResponseDto, 201)
   initiateDeposit(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: InitiateDepositDto,
@@ -105,6 +111,32 @@ export class WalletController {
       dto.amount,
       dto.description,
     );
+  }
+
+  @Get('me/deposits/verify')
+  @ApiOperation({
+    summary: 'Verify a deposit with Paystack',
+    description:
+      'Server side fallback for the Paystack callback page. Loads the user-owned pending transaction, verifies the reference with Paystack, and applies the same confirmation path as the webhook. Safe to call after the webhook.',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'The transaction does not belong to the current user',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Deposit transaction not found',
+  })
+  @ApiResponse({
+    status: 502,
+    description: 'Payment gateway unavailable',
+  })
+  @ApiStandardResponse(WalletTransaction)
+  verifyDeposit(
+    @CurrentUser() user: ICurrentUser,
+    @Query() query: VerifyDepositQueryDto,
+  ) {
+    return this.walletService.verifyDeposit(user.id, query.reference);
   }
 
   @UseGuards(PlatformRoleGuard, ManualPaymentConfirmationGuard)
