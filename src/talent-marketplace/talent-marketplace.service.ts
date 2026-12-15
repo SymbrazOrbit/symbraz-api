@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { EntityManager } from 'typeorm';
 import { OpportunityProvider } from './providers/opportunity.provider';
 import { ProposalProvider } from './providers/proposal.provider';
 import { ContractProvider } from './providers/contract.provider';
@@ -257,6 +258,21 @@ export class TalentMarketplaceService {
       ContractStatus.DISPUTED,
     );
     return milestone;
+  }
+
+  async markContractDisputed(
+    contractId: string,
+    milestoneId?: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    if (milestoneId) {
+      await this.milestoneProvider.dispute(milestoneId, manager);
+    }
+    await this.contractProvider.setStatus(
+      contractId,
+      ContractStatus.DISPUTED,
+      manager,
+    );
   }
 
   assertContractParty(contractId: string, userId: string) {

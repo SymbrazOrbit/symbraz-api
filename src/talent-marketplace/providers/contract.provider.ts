@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Contract } from '../entities/contract.entity';
 import { ContractStatus } from '../enums/contract-status.enum';
 
@@ -38,13 +38,19 @@ export class ContractProvider {
     return contract;
   }
 
-  async setStatus(id: string, status: ContractStatus): Promise<Contract> {
-    const contract = await this.findById(id);
+  async setStatus(
+    id: string,
+    status: ContractStatus,
+    manager?: EntityManager,
+  ): Promise<Contract> {
+    const repository = manager ? manager.getRepository(Contract) : this.repo;
+    const contract = await repository.findOne({ where: { id } });
+    if (!contract) throw new NotFoundException('Contract not found');
     contract.status = status;
     if (status === ContractStatus.COMPLETED) contract.completedAt = new Date();
     if (status === ContractStatus.TERMINATED)
       contract.terminatedAt = new Date();
-    return this.repo.save(contract);
+    return repository.save(contract);
   }
 
   async listForUser(userId: string): Promise<Contract[]> {

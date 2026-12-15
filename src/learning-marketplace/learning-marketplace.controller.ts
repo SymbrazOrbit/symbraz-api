@@ -10,7 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiResponse,
@@ -35,6 +39,9 @@ import { AvailabilityQueryDto } from './dtos/availability-query.dto';
 import { AvailabilityResponseDto } from './dtos/availability-slot-response.dto';
 import { ServiceListing } from './entities/service-listing.entity';
 import { Booking } from './entities/booking.entity';
+import { Dispute } from '../admin/entities/dispute.entity';
+import { ErrorResponseDto } from '../common/dtos/error-response.dto';
+import { ApiStandardResponse } from '../common/decorators/api-standard-response.decorator';
 
 @ApiTags('Learning Marketplace')
 @ApiBearerAuth('access-token')
@@ -215,8 +222,32 @@ export class LearningMarketplaceController {
   }
 
   @Patch('bookings/:id/dispute')
-  @ApiOperation({ summary: 'Dispute a booking, pausing escrow release/refund' })
-  @ApiOkResponse({ type: Booking })
+  @ApiOperation({
+    summary: 'Dispute a booking, pausing escrow release/refund (deprecated)',
+    description:
+      'Deprecated: use POST /admin/disputes instead. Kept for backward compatibility and ' +
+      'delegates to the unified dispute flow, creating one dispute record, marking the linked ' +
+      'escrow as disputed, and setting the booking status to disputed in a single transaction.',
+    deprecated: true,
+  })
+  @ApiStandardResponse(Dispute, 200)
+  @ApiBadRequestResponse({
+    type: ErrorResponseDto,
+    description:
+      'The booking is not in a disputable state, or the completed booking dispute window has expired',
+  })
+  @ApiForbiddenResponse({
+    type: ErrorResponseDto,
+    description: 'The caller is not a party to the booking',
+  })
+  @ApiNotFoundResponse({
+    type: ErrorResponseDto,
+    description: 'The booking does not exist',
+  })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'A dispute is already open for this booking',
+  })
   disputeBooking(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,

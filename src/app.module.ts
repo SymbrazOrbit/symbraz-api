@@ -7,6 +7,7 @@ import databaseConfig from './config/database.config';
 import appConfig from './config/app.config';
 import paymentGatewayConfig from './config/payment-gateway.config';
 import smtpConfig from './config/smtp.config';
+import disputeConfig from './config/dispute.config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UserModule } from './user/user.module';
 import { AuthModule } from './auth/auth.module';
@@ -29,7 +30,13 @@ import { VerificationModule } from './verification/verification.module';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, appConfig, paymentGatewayConfig, smtpConfig],
+      load: [
+        databaseConfig,
+        appConfig,
+        paymentGatewayConfig,
+        smtpConfig,
+        disputeConfig,
+      ],
       envFilePath: ['.env'],
     }),
     TypeOrmModule.forRootAsync({
