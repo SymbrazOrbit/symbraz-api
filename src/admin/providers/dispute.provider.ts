@@ -52,4 +52,18 @@ export class DisputeProvider {
   listOpen(): Promise<Dispute[]> {
     return this.repo.find({ where: { status: DisputeStatus.OPEN } });
   }
+
+  async hasOpenDisputeForEntity(
+    relatedEntityId: string,
+    relatedEntityType: string,
+  ): Promise<boolean> {
+    const count = await this.repo.count({
+      where: {
+        relatedEntityId,
+        relatedEntityType,
+        status: DisputeStatus.OPEN,
+      },
+    });
+    return count > 0;
+  }
 }
