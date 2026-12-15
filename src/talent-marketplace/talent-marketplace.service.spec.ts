@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { DataSource, EntityManager } from 'typeorm';
 import { TalentMarketplaceService } from './talent-marketplace.service';
 import { OpportunityProvider } from './providers/opportunity.provider';
 import { ProposalProvider } from './providers/proposal.provider';
@@ -30,6 +31,7 @@ describe('TalentMarketplaceService', () => {
     findById: jest.Mock;
     setStatus: jest.Mock;
     listByOpportunity: jest.Mock;
+    countAcceptedByOpportunity: jest.Mock;
   };
   let contractProvider: {
     create: jest.Mock;
@@ -49,7 +51,19 @@ describe('TalentMarketplaceService', () => {
     createEscrowHold: jest.Mock;
     releaseEscrow: jest.Mock;
     disputeEscrow: jest.Mock;
+    getAvailableBalance: jest.Mock;
   };
+  let communicationService: {
+    createWorkspaceForEntity: jest.Mock;
+  };
+  const transactionManager = {} as EntityManager;
+  const transactionMock = jest.fn(
+    (callback: (manager: EntityManager) => Promise<unknown>) =>
+      callback(transactionManager),
+  );
+  const dataSource = {
+    transaction: transactionMock,
+  } as unknown as DataSource;
 
   const proposalId = 'proposal-1';
   const ownerId = 'employer-owner';
@@ -61,12 +75,15 @@ describe('TalentMarketplaceService', () => {
     employerUserId: ownerId,
     currency: CurrencyCode.USD,
     status: OpportunityStatus.OPEN,
+    budgetMax: '2000.00',
+    numberOfExpertsNeeded: 1,
   } as Opportunity;
 
   const proposal = {
     id: proposalId,
     opportunityId: opportunity.id,
     expertUserId,
+    budget: '1000.00',
     status: ProposalStatus.SUBMITTED,
   } as Proposal;
 
@@ -80,6 +97,7 @@ describe('TalentMarketplaceService', () => {
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
     opportunityProvider = {
       findOwnedById: jest.fn(),
       setStatus: jest.fn(),
@@ -88,6 +106,7 @@ describe('TalentMarketplaceService', () => {
       findById: jest.fn(),
       setStatus: jest.fn(),
       listByOpportunity: jest.fn(),
+      countAcceptedByOpportunity: jest.fn().mockResolvedValue(1),
     };
     contractProvider = {
       create: jest.fn(),
@@ -107,6 +126,10 @@ describe('TalentMarketplaceService', () => {
       createEscrowHold: jest.fn(),
       releaseEscrow: jest.fn(),
       disputeEscrow: jest.fn(),
+      getAvailableBalance: jest.fn().mockResolvedValue('5000.00'),
+    };
+    communicationService = {
+      createWorkspaceForEntity: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -134,9 +157,11 @@ describe('TalentMarketplaceService', () => {
         },
         {
           provide: CommunicationService,
-          useValue: {
-            createWorkspaceForEntity: jest.fn(),
-          } as Partial<CommunicationService>,
+          useValue: communicationService as Partial<CommunicationService>,
+        },
+        {
+          provide: DataSource,
+          useValue: dataSource,
         },
       ],
     }).compile();
@@ -158,9 +183,10 @@ describe('TalentMarketplaceService', () => {
     expect(contractProvider.create).not.toHaveBeenCalled();
     expect(walletService.createEscrowHold).not.toHaveBeenCalled();
     expect(opportunityProvider.setStatus).not.toHaveBeenCalled();
+    expect(transactionMock).not.toHaveBeenCalled();
   });
 
-  it('creates the contract, milestones and escrow when the owner accepts', async () => {
+  describe('proposal acceptance', () => {
     const contract = {
       id: 'contract-1',
       opportunityId: opportunity.id,
@@ -176,52 +202,247 @@ describe('TalentMarketplaceService', () => {
       { id: 'milestone-2', contractId: contract.id, amount: '500.00' },
     ] as Milestone[];
 
-    proposalProvider.findById.mockResolvedValue(proposal);
-    opportunityProvider.findOwnedById.mockResolvedValue(opportunity);
-    proposalProvider.setStatus.mockResolvedValue({
-      ...proposal,
-      status: ProposalStatus.ACCEPTED,
-    });
-    contractProvider.create.mockResolvedValue(contract);
-    milestoneProvider.createMany.mockResolvedValue(milestones);
-    milestoneProvider.attachEscrowHold.mockResolvedValue(milestones[0]);
-    walletService.createEscrowHold.mockResolvedValue({
-      id: 'escrow-1',
-    });
-    opportunityProvider.setStatus.mockResolvedValue({
-      ...opportunity,
-      status: OpportunityStatus.FILLED,
+    const mockSuccessfulReads = (opportunityOverride = opportunity) => {
+      proposalProvider.findById.mockResolvedValue(proposal);
+      opportunityProvider.findOwnedById.mockResolvedValue(opportunityOverride);
+      proposalProvider.setStatus.mockResolvedValue({
+        ...proposal,
+        status: ProposalStatus.ACCEPTED,
+      });
+      contractProvider.create.mockResolvedValue(contract);
+      contractProvider.findById.mockResolvedValue({
+        ...contract,
+        milestones,
+      });
+      milestoneProvider.createMany.mockResolvedValue(milestones);
+      milestoneProvider.attachEscrowHold.mockImplementation(
+        (id: string, escrowHoldId: string) => {
+          const milestone = milestones.find((m) => m.id === id);
+          if (milestone) milestone.escrowHoldId = escrowHoldId;
+          return Promise.resolve(milestone);
+        },
+      );
+      walletService.createEscrowHold
+        .mockResolvedValueOnce({ id: 'escrow-1' })
+        .mockResolvedValueOnce({ id: 'escrow-2' });
+      opportunityProvider.setStatus.mockResolvedValue({
+        ...opportunityOverride,
+        status: OpportunityStatus.FILLED,
+      });
+    };
+
+    it('creates the contract, milestones and escrow atomically and returns milestones', async () => {
+      mockSuccessfulReads();
+
+      const result = await service.acceptProposal(proposalId, ownerId, dto);
+
+      expect(result.milestones).toHaveLength(2);
+      expect(result.milestones[0].escrowHoldId).toBe('escrow-1');
+      expect(result.milestones[1].escrowHoldId).toBe('escrow-2');
+      expect(opportunityProvider.findOwnedById).toHaveBeenCalledWith(
+        opportunity.id,
+        ownerId,
+      );
+      expect(opportunityProvider.findOwnedById).toHaveBeenCalledWith(
+        opportunity.id,
+        ownerId,
+        transactionManager,
+        true,
+      );
+      expect(proposalProvider.setStatus).toHaveBeenCalledWith(
+        proposalId,
+        ProposalStatus.ACCEPTED,
+        [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
+        transactionManager,
+      );
+      expect(contractProvider.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          opportunityId: opportunity.id,
+          proposalId: proposal.id,
+          employerUserId: ownerId,
+          expertUserId,
+          currency: CurrencyCode.USD,
+          totalAmount: '1000.00',
+          status: ContractStatus.ACTIVE,
+        }),
+        transactionManager,
+      );
+      expect(milestoneProvider.createMany).toHaveBeenCalledWith(
+        contract.id,
+        dto.milestones,
+        transactionManager,
+      );
+      expect(walletService.createEscrowHold).toHaveBeenCalledTimes(2);
+      expect(walletService.createEscrowHold).toHaveBeenCalledWith(
+        expect.objectContaining({
+          payerUserId: ownerId,
+          payeeUserId: expertUserId,
+          currency: CurrencyCode.USD,
+          amount: '500.00',
+        }),
+        transactionManager,
+      );
+      expect(milestoneProvider.attachEscrowHold).toHaveBeenCalledWith(
+        'milestone-1',
+        'escrow-1',
+        transactionManager,
+      );
+      expect(proposalProvider.countAcceptedByOpportunity).toHaveBeenCalledWith(
+        opportunity.id,
+        transactionManager,
+      );
+      expect(opportunityProvider.setStatus).toHaveBeenCalledWith(
+        opportunity.id,
+        ownerId,
+        OpportunityStatus.FILLED,
+        transactionManager,
+      );
+      expect(
+        communicationService.createWorkspaceForEntity,
+      ).toHaveBeenCalledWith(
+        'contract',
+        contract.id,
+        [ownerId, expertUserId],
+        transactionManager,
+      );
+      expect(contractProvider.findById).toHaveBeenCalledWith(
+        contract.id,
+        transactionManager,
+        ['milestones'],
+      );
     });
 
-    const result = await service.acceptProposal(proposalId, ownerId, dto);
+    it('rejects insufficient balance before starting any write', async () => {
+      mockSuccessfulReads();
+      walletService.getAvailableBalance.mockResolvedValue('999.99');
 
-    expect(result).toBe(contract);
-    expect(opportunityProvider.findOwnedById).toHaveBeenCalledWith(
-      opportunity.id,
-      ownerId,
-    );
-    expect(proposalProvider.setStatus).toHaveBeenCalledWith(
-      proposalId,
-      ProposalStatus.ACCEPTED,
-      [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
-    );
-    expect(contractProvider.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        opportunityId: opportunity.id,
-        proposalId: proposal.id,
-        employerUserId: ownerId,
-        expertUserId,
-        currency: CurrencyCode.USD,
-        totalAmount: '1000.00',
-        status: ContractStatus.ACTIVE,
-      }),
-    );
-    expect(walletService.createEscrowHold).toHaveBeenCalledTimes(2);
-    expect(opportunityProvider.setStatus).toHaveBeenCalledWith(
-      opportunity.id,
-      ownerId,
-      OpportunityStatus.FILLED,
-    );
+      await expect(
+        service.acceptProposal(proposalId, ownerId, dto),
+      ).rejects.toThrow(BadRequestException);
+      expect(walletService.getAvailableBalance).toHaveBeenCalledWith(
+        ownerId,
+        CurrencyCode.USD,
+      );
+
+      expect(transactionMock).not.toHaveBeenCalled();
+      expect(proposalProvider.setStatus).not.toHaveBeenCalled();
+      expect(contractProvider.create).not.toHaveBeenCalled();
+      expect(milestoneProvider.createMany).not.toHaveBeenCalled();
+      expect(walletService.createEscrowHold).not.toHaveBeenCalled();
+      expect(opportunityProvider.setStatus).not.toHaveBeenCalled();
+      expect(
+        communicationService.createWorkspaceForEntity,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('propagates a second milestone escrow failure from the transaction without later writes', async () => {
+      mockSuccessfulReads();
+      walletService.createEscrowHold
+        .mockReset()
+        .mockResolvedValueOnce({ id: 'escrow-1' })
+        .mockRejectedValueOnce(
+          new BadRequestException('Insufficient balance to fund escrow'),
+        );
+
+      await expect(
+        service.acceptProposal(proposalId, ownerId, dto),
+      ).rejects.toThrow(/Insufficient balance to fund escrow/);
+
+      expect(transactionMock).toHaveBeenCalledTimes(1);
+      expect(walletService.createEscrowHold).toHaveBeenCalledTimes(2);
+      expect(milestoneProvider.attachEscrowHold).toHaveBeenCalledTimes(1);
+      expect(
+        proposalProvider.countAcceptedByOpportunity,
+      ).not.toHaveBeenCalled();
+      expect(opportunityProvider.setStatus).not.toHaveBeenCalled();
+      expect(
+        communicationService.createWorkspaceForEntity,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('rejects a milestone total that differs from the proposal budget with the difference', async () => {
+      mockSuccessfulReads();
+      const mismatched = {
+        ...dto,
+        milestones: [
+          { ...dto.milestones[0], amount: '400.00' },
+          { ...dto.milestones[1], amount: '500.00' },
+        ],
+      };
+
+      await expect(
+        service.acceptProposal(proposalId, ownerId, mismatched),
+      ).rejects.toThrow(
+        /does not match proposal budget 1000\.00 \(difference: -100\.00\)/,
+      );
+
+      expect(walletService.getAvailableBalance).not.toHaveBeenCalled();
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects an empty milestone list', async () => {
+      mockSuccessfulReads();
+
+      await expect(
+        service.acceptProposal(proposalId, ownerId, { ...dto, milestones: [] }),
+      ).rejects.toThrow(/At least one milestone is required/);
+
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects non-positive milestone amounts', async () => {
+      mockSuccessfulReads();
+      const zeroMilestone = {
+        ...dto,
+        milestones: [
+          { ...dto.milestones[0], amount: '0.00' },
+          { ...dto.milestones[1], amount: '1000.00' },
+        ],
+      };
+
+      await expect(
+        service.acceptProposal(proposalId, ownerId, zeroMilestone),
+      ).rejects.toThrow(/Milestone amount must be positive/);
+
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a milestone total above the opportunity budget maximum', async () => {
+      mockSuccessfulReads({ ...opportunity, budgetMax: '900.00' });
+
+      await expect(
+        service.acceptProposal(proposalId, ownerId, dto),
+      ).rejects.toThrow(/exceeds opportunity budget maximum 900\.00/);
+
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects an opportunity that is no longer open', async () => {
+      mockSuccessfulReads({
+        ...opportunity,
+        status: OpportunityStatus.CLOSED,
+      });
+
+      await expect(
+        service.acceptProposal(proposalId, ownerId, dto),
+      ).rejects.toThrow(/Opportunity is not open/);
+
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it('keeps the opportunity open until accepted experts reach numberOfExpertsNeeded', async () => {
+      mockSuccessfulReads({
+        ...opportunity,
+        numberOfExpertsNeeded: 2,
+      });
+      proposalProvider.countAcceptedByOpportunity.mockResolvedValue(1);
+
+      const result = await service.acceptProposal(proposalId, ownerId, dto);
+
+      expect(result.milestones).toHaveLength(2);
+      expect(opportunityProvider.setStatus).not.toHaveBeenCalled();
+      expect(communicationService.createWorkspaceForEntity).toHaveBeenCalled();
+    });
   });
 
   describe('milestone party checks', () => {
@@ -261,9 +482,13 @@ describe('TalentMarketplaceService', () => {
         status: MilestoneStatus.SUBMITTED,
       });
 
-      const result = await service.submitMilestone(milestone.id, expertId, ['url']);
+      const result = await service.submitMilestone(milestone.id, expertId, [
+        'url',
+      ]);
 
-      expect(milestoneProvider.submit).toHaveBeenCalledWith(milestone.id, ['url']);
+      expect(milestoneProvider.submit).toHaveBeenCalledWith(milestone.id, [
+        'url',
+      ]);
       expect(result.status).toBe(MilestoneStatus.SUBMITTED);
     });
 
@@ -322,7 +547,10 @@ describe('TalentMarketplaceService', () => {
       const byExpert = await service.disputeMilestone(milestone.id, expertId);
       expect(byExpert.status).toBe(MilestoneStatus.DISPUTED);
 
-      const byEmployer = await service.disputeMilestone(milestone.id, employerId);
+      const byEmployer = await service.disputeMilestone(
+        milestone.id,
+        employerId,
+      );
       expect(byEmployer.status).toBe(MilestoneStatus.DISPUTED);
       expect(milestoneProvider.dispute).toHaveBeenCalledTimes(2);
     });
@@ -397,7 +625,10 @@ describe('TalentMarketplaceService', () => {
         status: ProposalStatus.SHORTLISTED,
       });
 
-      const result = await service.shortlistProposal(ownedProposal.id, employerId);
+      const result = await service.shortlistProposal(
+        ownedProposal.id,
+        employerId,
+      );
 
       expect(proposalProvider.setStatus).toHaveBeenCalledWith(
         ownedProposal.id,

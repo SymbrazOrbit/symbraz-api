@@ -17,6 +17,14 @@ export class MoneyUtil {
     return new Decimal(a).greaterThanOrEqualTo(b);
   }
 
+  static isGreaterThan(a: string, b: string): boolean {
+    return new Decimal(a).greaterThan(b);
+  }
+
+  static equals(a: string, b: string): boolean {
+    return new Decimal(a).equals(b);
+  }
+
   static isPositive(a: string): boolean {
     return new Decimal(a).greaterThan(0);
   }

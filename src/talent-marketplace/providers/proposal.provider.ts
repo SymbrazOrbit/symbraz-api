@@ -1,21 +1,41 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, FindOneOptions, Repository } from 'typeorm';
 import { Proposal } from '../entities/proposal.entity';
 import { ProposalStatus } from '../enums/proposal-status.enum';
 import { CreateProposalDto } from '../dtos/create-proposal.dto';
 
 @Injectable()
 export class ProposalProvider {
-  constructor(@InjectRepository(Proposal) private readonly repo: Repository<Proposal>) {}
+  constructor(
+    @InjectRepository(Proposal) private readonly repo: Repository<Proposal>,
+  ) {}
 
-  async create(opportunityId: string, expertUserId: string, dto: CreateProposalDto): Promise<Proposal> {
+  async create(
+    opportunityId: string,
+    expertUserId: string,
+    dto: CreateProposalDto,
+  ): Promise<Proposal> {
     const proposal = this.repo.create({ opportunityId, expertUserId, ...dto });
     return this.repo.save(proposal);
   }
 
-  async findById(id: string): Promise<Proposal> {
-    const proposal = await this.repo.findOne({ where: { id } });
+  async findById(
+    id: string,
+    manager?: EntityManager,
+    lockForUpdate = false,
+  ): Promise<Proposal> {
+    const repository = manager ? manager.getRepository(Proposal) : this.repo;
+    const options: FindOneOptions<Proposal> = { where: { id } };
+    if (manager && lockForUpdate) {
+      options.lock = { mode: 'pessimistic_write' };
+    }
+    const proposal = await repository.findOne(options);
     if (!proposal) throw new NotFoundException('Proposal not found');
     return proposal;
   }
@@ -24,18 +44,33 @@ export class ProposalProvider {
     id: string,
     status: ProposalStatus,
     allowedFrom: ProposalStatus[],
+    manager?: EntityManager,
   ): Promise<Proposal> {
-    const proposal = await this.findById(id);
+    const repository = manager ? manager.getRepository(Proposal) : this.repo;
+    const proposal = await this.findById(id, manager, Boolean(manager));
     if (!allowedFrom.includes(proposal.status)) {
-      throw new BadRequestException('Proposal is not in a valid state for this action');
+      throw new BadRequestException(
+        'Proposal is not in a valid state for this action',
+      );
     }
     proposal.status = status;
-    return this.repo.save(proposal);
+    return repository.save(proposal);
+  }
+
+  async countAcceptedByOpportunity(
+    opportunityId: string,
+    manager?: EntityManager,
+  ): Promise<number> {
+    const repository = manager ? manager.getRepository(Proposal) : this.repo;
+    return repository.count({
+      where: { opportunityId, status: ProposalStatus.ACCEPTED },
+    });
   }
 
   async withdraw(id: string, expertUserId: string): Promise<Proposal> {
     const proposal = await this.findById(id);
-    if (proposal.expertUserId !== expertUserId) throw new ForbiddenException('Not your proposal');
+    if (proposal.expertUserId !== expertUserId)
+      throw new ForbiddenException('Not your proposal');
     proposal.status = ProposalStatus.WITHDRAWN;
     return this.repo.save(proposal);
   }
