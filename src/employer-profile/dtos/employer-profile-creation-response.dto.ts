@@ -1,9 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { EmployerProfile } from '../entities/employer-profile.entity';
+import { EmployerProfileResponseDto } from './employer-profile-response.dto';
 
 export class EmployerProfileCreationResponseDto {
-  @ApiProperty({ type: EmployerProfile })
-  profile: EmployerProfile;
+  @ApiProperty({ type: EmployerProfileResponseDto })
+  profile: EmployerProfileResponseDto;
 
   @ApiProperty()
   accessToken: string;

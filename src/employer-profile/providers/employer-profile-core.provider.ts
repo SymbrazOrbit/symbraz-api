@@ -23,6 +23,7 @@ export class EmployerProfileCoreProvider {
   async getOrCreateForUser(userId: string): Promise<EmployerProfile> {
     const existing = await this.profileRepository.findOne({
       where: { userId },
+      relations: ['organization'],
     });
 
     if (existing) {
@@ -76,7 +77,10 @@ export class EmployerProfileCoreProvider {
   }
 
   async findByUserId(userId: string): Promise<EmployerProfile> {
-    const profile = await this.profileRepository.findOne({ where: { userId } });
+    const profile = await this.profileRepository.findOne({
+      where: { userId },
+      relations: ['organization'],
+    });
 
     if (!profile) {
       throw new NotFoundException('Employer profile not found');

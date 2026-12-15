@@ -96,4 +96,25 @@ describe('EmployerProfileCoreProvider', () => {
       expect(profileRepo.save).not.toHaveBeenCalled();
     });
   });
+
+  describe('organization relation loading', () => {
+    it('joins the organization when reading the profile for a user', async () => {
+      await provider.findByUserId(USER_ID);
+
+      expect(profileRepo.findOne).toHaveBeenCalledWith({
+        where: { userId: USER_ID },
+        relations: ['organization'],
+      });
+    });
+
+    it('joins the organization when an existing profile is fetched or created', async () => {
+      await provider.getOrCreateForUser(USER_ID);
+
+      expect(profileRepo.findOne).toHaveBeenCalledWith({
+        where: { userId: USER_ID },
+        relations: ['organization'],
+      });
+      expect(profileRepo.save).not.toHaveBeenCalled();
+    });
+  });
 });
