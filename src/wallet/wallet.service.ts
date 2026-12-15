@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import Decimal from 'decimal.js';
+import { EntityManager } from 'typeorm';
 import { WalletCoreProvider } from './providers/wallet-core.provider';
 import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
@@ -429,8 +430,12 @@ export class WalletService {
     return this.escrowProvider.refund(id, reason);
   }
 
-  async disputeEscrow(id: string, reason: string): Promise<EscrowHold> {
-    return this.escrowProvider.markDisputed(id, reason);
+  async disputeEscrow(
+    id: string,
+    reason: string,
+    manager?: EntityManager,
+  ): Promise<EscrowHold> {
+    return this.escrowProvider.markDisputed(id, reason, manager);
   }
 
   async getEscrowHold(id: string): Promise<EscrowHold> {

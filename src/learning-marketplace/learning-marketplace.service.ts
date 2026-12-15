@@ -21,6 +21,8 @@ import {
   toBookingDisplayResponse,
   type BookingDisplayResponseDto,
 } from './dtos/booking-display-response.dto';
+import { DisputeOrchestratorProvider } from '../admin/providers/dispute-orchestrator.provider';
+import { Dispute } from '../admin/entities/dispute.entity';
 
 // TODO: replace with Admin-configurable, per-category commission once the
 // Admin module exists (FRD section 6: "Configurable % by administrator, can
@@ -37,6 +39,7 @@ export class LearningMarketplaceService {
     private readonly tutorProfileService: TutorProfileService,
     private readonly walletService: WalletService,
     private readonly communicationService: CommunicationService,
+    private readonly disputeOrchestratorProvider: DisputeOrchestratorProvider,
   ) {}
 
   async createListing(
@@ -217,14 +220,12 @@ export class LearningMarketplaceService {
     id: string,
     userId: string,
     reason: string,
-  ): Promise<Booking> {
-    const booking = await this.bookingProvider.dispute(id, userId);
-
-    if (booking.escrowHoldId) {
-      await this.walletService.disputeEscrow(booking.escrowHoldId, reason);
-    }
-
-    return booking;
+  ): Promise<Dispute> {
+    return this.disputeOrchestratorProvider.createBookingDispute(
+      userId,
+      id,
+      reason,
+    );
   }
 
   async getBooking(id: string): Promise<BookingDisplayResponseDto> {

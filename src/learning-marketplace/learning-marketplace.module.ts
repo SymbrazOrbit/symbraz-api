@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ServiceListing } from './entities/service-listing.entity';
 import { Booking } from './entities/booking.entity';
@@ -13,6 +13,7 @@ import { UserModule } from '../user/user.module';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { ServiceListingSearchProvider } from './providers/service-listing-search.provider';
 import { AvailabilityProvider } from './providers/availability.provider';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { AvailabilityProvider } from './providers/availability.provider';
     WalletModule,
     CommunicationModule,
     UserModule,
+    forwardRef(() => AdminModule),
   ],
   controllers: [LearningMarketplaceController],
   providers: [

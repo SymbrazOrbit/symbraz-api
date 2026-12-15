@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 import { WalletCoreProvider } from './wallet-core.provider';
 import { EscrowHold } from '../entities/escrow-hold.entity';
 import { Wallet } from '../entities/wallet.entity';
@@ -239,8 +239,12 @@ export class EscrowProvider {
   async markDisputed(
     escrowHoldId: string,
     reason: string,
+    manager?: EntityManager,
   ): Promise<EscrowHold> {
-    const hold = await this.dataSource.getRepository(EscrowHold).findOne({
+    const repository = manager
+      ? manager.getRepository(EscrowHold)
+      : this.dataSource.getRepository(EscrowHold);
+    const hold = await repository.findOne({
       where: { id: escrowHoldId },
     });
 
@@ -255,7 +259,7 @@ export class EscrowProvider {
     hold.status = EscrowStatus.DISPUTED;
     hold.disputeReason = reason;
 
-    return this.dataSource.getRepository(EscrowHold).save(hold);
+    return repository.save(hold);
   }
 
   async findById(id: string): Promise<EscrowHold> {

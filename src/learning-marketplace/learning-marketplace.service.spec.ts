@@ -2,7 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { LearningMarketplaceService } from './learning-marketplace.service';
 import { ServiceListingProvider } from './providers/service-listing.provider';
+import { ServiceListingSearchProvider } from './providers/service-listing-search.provider';
 import { BookingLifecycleProvider } from './providers/booking-lifecycle.provider';
+import { AvailabilityProvider } from './providers/availability.provider';
+import { DisputeOrchestratorProvider } from '../admin/providers/dispute-orchestrator.provider';
+import { Dispute } from '../admin/entities/dispute.entity';
 import { TutorProfileService } from '../tutor-profile/tutor-profile.service';
 import { WalletService } from '../wallet/wallet.service';
 import { CommunicationService } from '../communication/communication.service';
@@ -21,6 +25,9 @@ describe('LearningMarketplaceService', () => {
     refundEscrow: jest.Mock;
     disputeEscrow: jest.Mock;
   };
+  let disputeOrchestratorProvider: {
+    createBookingDispute: jest.Mock;
+  };
 
   beforeEach(async () => {
     listingProvider = { setStatus: jest.fn() };
@@ -34,15 +41,24 @@ describe('LearningMarketplaceService', () => {
       refundEscrow: jest.fn(),
       disputeEscrow: jest.fn(),
     };
+    disputeOrchestratorProvider = {
+      createBookingDispute: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         LearningMarketplaceService,
         { provide: ServiceListingProvider, useValue: listingProvider },
+        { provide: ServiceListingSearchProvider, useValue: {} },
         { provide: BookingLifecycleProvider, useValue: bookingProvider },
+        { provide: AvailabilityProvider, useValue: {} },
         { provide: TutorProfileService, useValue: tutorProfileService },
         { provide: WalletService, useValue: walletService },
         { provide: CommunicationService, useValue: {} },
+        {
+          provide: DisputeOrchestratorProvider,
+          useValue: disputeOrchestratorProvider,
+        },
       ],
     }).compile();
 
@@ -110,5 +126,25 @@ describe('LearningMarketplaceService', () => {
       'escrow-1',
       EscrowReleaseTrigger.SESSION_COMPLETED,
     );
+  });
+
+  it('delegates booking disputes to the unified dispute orchestrator', async () => {
+    const dispute = { id: 'dispute-1' } as Dispute;
+    disputeOrchestratorProvider.createBookingDispute.mockResolvedValue(dispute);
+
+    const result = await service.disputeBooking(
+      'booking-1',
+      'learner-1',
+      'The tutor did not attend the session.',
+    );
+
+    expect(
+      disputeOrchestratorProvider.createBookingDispute,
+    ).toHaveBeenCalledWith(
+      'learner-1',
+      'booking-1',
+      'The tutor did not attend the session.',
+    );
+    expect(result).toBe(dispute);
   });
 });

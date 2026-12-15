@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Milestone } from '../entities/milestone.entity';
 import { MilestoneStatus } from '../enums/milestone-status.enum';
 
@@ -83,10 +83,14 @@ export class MilestoneProvider {
     return this.repo.save(milestone);
   }
 
-  async dispute(id: string): Promise<Milestone> {
-    const milestone = await this.findById(id);
+  async dispute(id: string, manager?: EntityManager): Promise<Milestone> {
+    const repository = manager ? manager.getRepository(Milestone) : this.repo;
+    const milestone = await repository.findOne({ where: { id } });
+
+    if (!milestone) throw new NotFoundException('Milestone not found');
+
     milestone.status = MilestoneStatus.DISPUTED;
-    return this.repo.save(milestone);
+    return repository.save(milestone);
   }
 
   async resolveDispute(

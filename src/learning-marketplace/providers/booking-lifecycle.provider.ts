@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Booking } from '../entities/booking.entity';
 import { BookingStatus } from '../enums/booking-status.enum';
 
@@ -186,15 +186,26 @@ export class BookingLifecycleProvider {
     return this.bookingRepository.save(booking);
   }
 
-  async dispute(id: string, userId: string): Promise<Booking> {
-    const booking = await this.findById(id);
+  async dispute(
+    id: string,
+    userId: string,
+    manager?: EntityManager,
+  ): Promise<Booking> {
+    const repository = manager
+      ? manager.getRepository(Booking)
+      : this.bookingRepository;
+    const booking = await repository.findOne({ where: { id } });
+
+    if (!booking) {
+      throw new NotFoundException('Booking not found');
+    }
 
     if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
       throw new ForbiddenException('You are not party to this booking');
     }
 
     booking.status = BookingStatus.DISPUTED;
-    return this.bookingRepository.save(booking);
+    return repository.save(booking);
   }
 
   async resolveDispute(

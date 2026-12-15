@@ -11,6 +11,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -29,6 +30,7 @@ import { ResolveDisputeDto } from './dtos/resolve-dispute.dto';
 import { Dispute } from './entities/dispute.entity';
 import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 import { ApiStandardResponse } from '../common/decorators/api-standard-response.decorator';
+import { ApiStandardArrayResponse } from '../common/decorators/api-standard-response.decorator';
 
 @ApiTags('Admin')
 @ApiBearerAuth('access-token')
@@ -108,13 +110,16 @@ export class AdminController {
     description:
       'Any authenticated user can file a dispute against a booking or contract they are a party to. ' +
       'The caller must be the learner or tutor on a booking, or the employer or expert on a contract. ' +
-      'An optional escrow hold is only accepted when it belongs to the referenced entity.',
+      'Creates one dispute record, pauses the linked escrow, and marks the related booking or milestone ' +
+      'and contract as disputed in a single transaction. Bookings may only be disputed while confirmed, ' +
+      'in progress, or completed within the configured dispute window (default 7 days).',
   })
   @ApiStandardResponse(Dispute, 201)
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
     description:
-      'Validation failed, or the escrow hold does not belong to the referenced entity',
+      'Validation failed, the booking is not in a disputable state, the completed booking dispute window has expired, ' +
+      'or the escrow hold does not belong to the referenced entity',
   })
   @ApiForbiddenResponse({
     type: ErrorResponseDto,
@@ -125,11 +130,28 @@ export class AdminController {
     type: ErrorResponseDto,
     description: 'The referenced booking or contract does not exist',
   })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description:
+      'An open dispute already exists for the referenced booking or contract',
+  })
   createDispute(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateDisputeDto,
   ) {
     return this.service.createDispute(user.id, dto);
+  }
+
+  @Get('disputes/me')
+  @ApiOperation({
+    summary: 'List disputes raised by the current user',
+    description:
+      'Returns every dispute the authenticated user has raised, including its current status, ' +
+      'resolution outcome, and linked booking or contract.',
+  })
+  @ApiStandardArrayResponse(Dispute)
+  listMyDisputes(@CurrentUser() user: ICurrentUser) {
+    return this.service.listMyDisputes(user.id);
   }
 
   @UseGuards(PlatformRoleGuard)

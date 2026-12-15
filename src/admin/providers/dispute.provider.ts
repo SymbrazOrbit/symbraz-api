@@ -4,10 +4,16 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import { Dispute } from '../entities/dispute.entity';
 import { DisputeStatus } from '../enums/dispute-status.enum';
 import { DisputeResolution } from '../enums/dispute-resolution.enum';
+
+const OPEN_DISPUTE_STATUSES = [
+  DisputeStatus.OPEN,
+  DisputeStatus.UNDER_REVIEW,
+  DisputeStatus.APPEALED,
+];
 
 @Injectable()
 export class DisputeProvider {
@@ -15,10 +21,9 @@ export class DisputeProvider {
     @InjectRepository(Dispute) private readonly repo: Repository<Dispute>,
   ) {}
 
-  create(data: Partial<Dispute>): Promise<Dispute> {
-    return this.repo.save(
-      this.repo.create({ ...data, status: DisputeStatus.OPEN }),
-    );
+  create(data: Partial<Dispute>, manager?: EntityManager): Promise<Dispute> {
+    const repo = this.repositoryFor(manager);
+    return repo.save(repo.create({ ...data, status: DisputeStatus.OPEN }));
   }
 
   async findById(id: string): Promise<Dispute> {
@@ -51,5 +56,30 @@ export class DisputeProvider {
 
   listOpen(): Promise<Dispute[]> {
     return this.repo.find({ where: { status: DisputeStatus.OPEN } });
+  }
+
+  async hasOpenDisputeForEntity(
+    relatedEntityId: string,
+    relatedEntityType: string,
+  ): Promise<boolean> {
+    const count = await this.repo.count({
+      where: {
+        relatedEntityId,
+        relatedEntityType,
+        status: In(OPEN_DISPUTE_STATUSES),
+      },
+    });
+    return count > 0;
+  }
+
+  listByRaisedByUserId(raisedByUserId: string): Promise<Dispute[]> {
+    return this.repo.find({
+      where: { raisedByUserId },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  private repositoryFor(manager?: EntityManager): Repository<Dispute> {
+    return manager ? manager.getRepository(Dispute) : this.repo;
   }
 }

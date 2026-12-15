@@ -8,6 +8,7 @@ import { AdminController } from './admin.controller';
 import { AdminAssignmentProvider } from './providers/admin-assignment.provider';
 import { AuditLogProvider } from './providers/audit-log.provider';
 import { DisputeProvider } from './providers/dispute.provider';
+import { DisputeOrchestratorProvider } from './providers/dispute-orchestrator.provider';
 import { PlatformRoleGuard } from './guards/platform-role.guard';
 import { UserModule } from '../user/user.module';
 import { WalletModule } from '../wallet/wallet.module';
@@ -19,7 +20,7 @@ import { TutorProfileModule } from 'src/tutor-profile/tutor-profile.module';
   imports: [
     TypeOrmModule.forFeature([AdminAssignment, AuditLog, Dispute]),
     UserModule,
-    LearningMarketplaceModule,
+    forwardRef(() => LearningMarketplaceModule),
     TalentMarketplaceModule,
     forwardRef(() => TutorProfileModule),
     forwardRef(() => WalletModule),
@@ -30,8 +31,14 @@ import { TutorProfileModule } from 'src/tutor-profile/tutor-profile.module';
     AdminAssignmentProvider,
     AuditLogProvider,
     DisputeProvider,
+    DisputeOrchestratorProvider,
     PlatformRoleGuard,
   ],
-  exports: [PlatformRoleGuard, AdminAssignmentProvider, AuditLogProvider],
+  exports: [
+    PlatformRoleGuard,
+    AdminAssignmentProvider,
+    AuditLogProvider,
+    DisputeOrchestratorProvider,
+  ],
 })
 export class AdminModule {}
