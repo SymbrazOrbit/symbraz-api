@@ -3,7 +3,6 @@ import { WalletCoreProvider } from './providers/wallet-core.provider';
 import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
 import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
-import { UserService } from '../user/user.service';
 import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
@@ -13,6 +12,7 @@ import { EscrowReleaseTrigger } from './enums/escrow-release-trigger.enum';
 import { GatewayProvider } from './enums/gateway-provider.enum';
 import { TransactionType } from './enums/transaction-type.enum';
 import { TransactionStatus } from './enums/transaction-status.enum';
+import { AuditLogProvider } from '../admin/providers/audit-log.provider';
 
 @Injectable()
 export class WalletService {
@@ -21,6 +21,7 @@ export class WalletService {
     private readonly ledgerProvider: WalletLedgerProvider,
     private readonly escrowProvider: EscrowProvider,
     private readonly gatewayWebhookProvider: GatewayWebhookProvider,
+    private readonly auditLogProvider: AuditLogProvider,
   ) {}
 
   async getMyWallet(userId: string): Promise<Wallet> {
@@ -103,6 +104,72 @@ export class WalletService {
       succeeded,
       gatewayReference,
     );
+  }
+
+  async confirmDepositManually(
+    transactionId: string,
+    succeeded: boolean,
+    gatewayReference: string,
+    actorUserId: string,
+  ): Promise<WalletTransaction> {
+    const before = await this.ledgerProvider.findById(transactionId);
+    const transaction = await this.confirmDeposit(
+      transactionId,
+      succeeded,
+      gatewayReference,
+    );
+
+    await this.auditLogProvider.record({
+      actorUserId,
+      action: 'manual_deposit_confirmed',
+      targetType: 'wallet_transaction',
+      targetId: transactionId,
+      before: {
+        status: before.status,
+        gatewayReference: before.gatewayReference,
+      },
+      after: {
+        succeeded,
+        status: transaction.status,
+        gatewayReference: transaction.gatewayReference,
+        balanceAfter: transaction.balanceAfter,
+      },
+    });
+
+    return transaction;
+  }
+
+  async confirmWithdrawalManually(
+    transactionId: string,
+    succeeded: boolean,
+    actorUserId: string,
+    gatewayReference?: string,
+  ): Promise<WalletTransaction> {
+    const before = await this.ledgerProvider.findById(transactionId);
+    const transaction = await this.confirmWithdrawal(
+      transactionId,
+      succeeded,
+      gatewayReference,
+    );
+
+    await this.auditLogProvider.record({
+      actorUserId,
+      action: 'manual_withdrawal_confirmed',
+      targetType: 'wallet_transaction',
+      targetId: transactionId,
+      before: {
+        status: before.status,
+        gatewayReference: before.gatewayReference,
+      },
+      after: {
+        succeeded,
+        status: transaction.status,
+        gatewayReference: transaction.gatewayReference,
+        balanceAfter: transaction.balanceAfter,
+      },
+    });
+
+    return transaction;
   }
 
   /**

@@ -36,6 +36,7 @@ import {
   ApiStandardArrayResponse,
   ApiStandardResponse,
 } from 'src/common/decorators/api-standard-response.decorator';
+import { ManualPaymentConfirmationGuard } from './guards/manual-payment-confirmation.guard';
 
 @ApiTags('Wallet')
 @ApiBearerAuth('access-token')
@@ -106,24 +107,27 @@ export class WalletController {
     );
   }
 
-  @UseGuards(PlatformRoleGuard)
-  // @RequireAdminRole(AdminRole.FINANCE_ADMIN)
+  @UseGuards(PlatformRoleGuard, ManualPaymentConfirmationGuard)
+  @RequireAdminRole(AdminRole.FINANCE_ADMIN)
   @Post('deposits/:transactionId/confirm')
   @ApiOperation({
     summary: 'Manually confirm a deposit (FINANCE_ADMIN, testing only)',
     description:
-      'TESTING-ONLY path for Finance Administrators to confirm a deposit that was NOT settled through a verified gateway webhook. Production deposits are confirmed by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Any non-FINANCE_ADMIN caller gets a 403.',
+      'TESTING-ONLY path for Finance Administrators to confirm a deposit that was NOT settled through a verified gateway webhook. Production deposits are confirmed by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Disabled unless ALLOW_MANUAL_PAYMENT_CONFIRMATION is true. Any non-FINANCE_ADMIN caller gets a 403.',
   })
   @ApiResponse({ status: 403, description: 'Requires the finance_admin role' })
+  @ApiResponse({ status: 404, description: 'Manual payment confirmation is disabled' })
   @ApiStandardResponse(WalletTransaction, 201)
   confirmDeposit(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
     @Body() dto: ConfirmDepositDto,
+    @CurrentUser() user: ICurrentUser,
   ) {
-    return this.walletService.confirmDeposit(
+    return this.walletService.confirmDepositManually(
       transactionId,
       dto.succeeded,
       dto.gatewayReference,
+      user.id,
     );
   }
 
@@ -152,24 +156,27 @@ export class WalletController {
     );
   }
 
-  @UseGuards(PlatformRoleGuard)
+  @UseGuards(PlatformRoleGuard, ManualPaymentConfirmationGuard)
   @RequireAdminRole(AdminRole.FINANCE_ADMIN)
   @Post('withdrawals/:transactionId/confirm')
   @ApiOperation({
     summary:
       'Manually confirm or fail a withdrawal (FINANCE_ADMIN, testing only)',
     description:
-      'TESTING-ONLY path for Finance Administrators to confirm a withdrawal payout that was NOT settled through a verified gateway webhook. Production payouts are settled by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Any non-FINANCE_ADMIN caller gets a 403.',
+      'TESTING-ONLY path for Finance Administrators to confirm a withdrawal payout that was NOT settled through a verified gateway webhook. Production payouts are settled by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Disabled unless ALLOW_MANUAL_PAYMENT_CONFIRMATION is true. Any non-FINANCE_ADMIN caller gets a 403.',
   })
   @ApiResponse({ status: 403, description: 'Requires the finance_admin role' })
+  @ApiResponse({ status: 404, description: 'Manual payment confirmation is disabled' })
   @ApiStandardResponse(WalletTransaction, 201)
   confirmWithdrawal(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
     @Body() dto: ConfirmWithdrawalDto,
+    @CurrentUser() user: ICurrentUser,
   ) {
-    return this.walletService.confirmWithdrawal(
+    return this.walletService.confirmWithdrawalManually(
       transactionId,
       dto.succeeded,
+      user.id,
       dto.gatewayReference,
     );
   }

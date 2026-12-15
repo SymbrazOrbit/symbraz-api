@@ -32,6 +32,6 @@ import { TutorProfileModule } from 'src/tutor-profile/tutor-profile.module';
     DisputeProvider,
     PlatformRoleGuard,
   ],
-  exports: [PlatformRoleGuard, AdminAssignmentProvider],
+  exports: [PlatformRoleGuard, AdminAssignmentProvider, AuditLogProvider],
 })
 export class AdminModule {}
