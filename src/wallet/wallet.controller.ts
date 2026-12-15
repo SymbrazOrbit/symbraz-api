@@ -107,7 +107,7 @@ export class WalletController {
     );
   }
 
-  @UseGuards(ManualPaymentConfirmationGuard, PlatformRoleGuard)
+  @UseGuards(PlatformRoleGuard, ManualPaymentConfirmationGuard)
   @RequireAdminRole(AdminRole.FINANCE_ADMIN)
   @Post('deposits/:transactionId/confirm')
   @ApiOperation({
@@ -156,7 +156,7 @@ export class WalletController {
     );
   }
 
-  @UseGuards(ManualPaymentConfirmationGuard, PlatformRoleGuard)
+  @UseGuards(PlatformRoleGuard, ManualPaymentConfirmationGuard)
   @RequireAdminRole(AdminRole.FINANCE_ADMIN)
   @Post('withdrawals/:transactionId/confirm')
   @ApiOperation({
