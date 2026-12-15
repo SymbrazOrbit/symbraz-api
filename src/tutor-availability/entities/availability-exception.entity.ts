@@ -38,10 +38,10 @@ export class AvailabilityException {
   })
   type: AvailabilityExceptionType;
 
-  @Column({ name: 'start_time', length: 5, nullable: true })
+  @Column({ name: 'start_time', type: 'varchar', length: 5, nullable: true })
   startTime: string | null;
 
-  @Column({ name: 'end_time', length: 5, nullable: true })
+  @Column({ name: 'end_time', type: 'varchar', length: 5, nullable: true })
   endTime: string | null;
 
   @Column({ type: 'text', nullable: true })
