@@ -1,11 +1,18 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, FindOneOptions, Repository } from 'typeorm';
+import {
+  EntityManager,
+  FindOneOptions,
+  Not,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
 import { Proposal } from '../entities/proposal.entity';
 import { ProposalStatus } from '../enums/proposal-status.enum';
 import { CreateProposalDto } from '../dtos/create-proposal.dto';
@@ -21,9 +28,34 @@ export class ProposalProvider {
     expertUserId: string,
     dto: CreateProposalDto,
   ): Promise<Proposal> {
+    const existing = await this.repo.findOne({
+      where: {
+        opportunityId,
+        expertUserId,
+        status: Not(ProposalStatus.WITHDRAWN),
+      },
+    });
+    if (existing) {
+      throw new ConflictException(
+        'You have already submitted a proposal for this opportunity',
+      );
+    }
+
     const proposal = this.repo.create({ opportunityId, expertUserId, ...dto });
-    const saved = await this.repo.save(proposal);
-    return this.findById(saved.id);
+    try {
+      const saved = await this.repo.save(proposal);
+      return await this.findById(saved.id);
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string }).code === '23505'
+      ) {
+        throw new ConflictException(
+          'You have already submitted a proposal for this opportunity',
+        );
+      }
+      throw error;
+    }
   }
 
   async findById(
@@ -78,6 +110,18 @@ export class ProposalProvider {
     const proposal = await this.findById(id);
     if (proposal.expertUserId !== expertUserId)
       throw new ForbiddenException('Not your proposal');
+
+    const withdrawableStatuses = [
+      ProposalStatus.SUBMITTED,
+      ProposalStatus.SHORTLISTED,
+      ProposalStatus.REVISION_REQUESTED,
+    ];
+    if (!withdrawableStatuses.includes(proposal.status)) {
+      throw new BadRequestException(
+        'Proposal cannot be withdrawn from its current status',
+      );
+    }
+
     proposal.status = ProposalStatus.WITHDRAWN;
     return this.repo.save(proposal);
   }
@@ -87,6 +131,56 @@ export class ProposalProvider {
       where: { opportunityId },
       relations: ['expertUser', 'opportunity', 'opportunity.employerUser'],
     });
+  }
+
+  async listReceivedByEmployer(
+    employerUserId: string,
+    filters: {
+      status?: ProposalStatus;
+      opportunityId?: string;
+      page?: number;
+      limit?: number;
+    },
+  ): Promise<{
+    items: Proposal[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const page = filters.page ?? 1;
+    const limit = filters.limit ?? 20;
+    const query = this.repo
+      .createQueryBuilder('proposal')
+      .innerJoinAndSelect('proposal.opportunity', 'opportunity')
+      .innerJoinAndSelect('opportunity.employerUser', 'employerUser')
+      .innerJoinAndSelect('proposal.expertUser', 'expertUser')
+      .where('opportunity.employer_user_id = :employerUserId', {
+        employerUserId,
+      });
+
+    if (filters.status) {
+      query.andWhere('proposal.status = :status', { status: filters.status });
+    }
+    if (filters.opportunityId) {
+      query.andWhere('proposal.opportunity_id = :opportunityId', {
+        opportunityId: filters.opportunityId,
+      });
+    }
+
+    const [items, total] = await query
+      .orderBy('proposal.created_at', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
   }
 
   async listByExpert(expertUserId: string): Promise<Proposal[]> {

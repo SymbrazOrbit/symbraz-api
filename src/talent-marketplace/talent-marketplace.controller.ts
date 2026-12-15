@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import {
+  ApiPaginatedResponse,
   ApiStandardArrayResponse,
   ApiStandardResponse,
 } from '../common/decorators/api-standard-response.decorator';
@@ -34,6 +35,8 @@ import { OpportunityResponseDto } from './dtos/opportunity-response.dto';
 import { ProposalResponseDto } from './dtos/proposal-response.dto';
 import { ContractResponseDto } from './dtos/contract-response.dto';
 import { MilestoneResponseDto } from './dtos/milestone-response.dto';
+import { EmployerProposalsQueryDto } from './dtos/employer-proposals-query.dto';
+import { EmployerOpportunityStatsDto } from './dtos/employer-opportunity-stats.dto';
 import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 
 @ApiTags('Talent Marketplace')
@@ -78,9 +81,19 @@ export class TalentMarketplaceController {
   }
 
   @Get('opportunities/me')
+  @ApiOperation({ summary: "List the caller's opportunities" })
   @ApiStandardArrayResponse(OpportunityResponseDto)
   listMine(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyOpportunities(user.id);
+  }
+
+  @Get('opportunities/me/stats')
+  @ApiOperation({
+    summary: "Get dashboard counts for the caller's opportunities",
+  })
+  @ApiStandardResponse(EmployerOpportunityStatsDto)
+  stats(@CurrentUser() user: ICurrentUser) {
+    return this.service.getMyOpportunityStats(user.id);
   }
 
   @Get('opportunities/:id')
@@ -108,7 +121,13 @@ export class TalentMarketplaceController {
     status: 403,
     type: ErrorResponseDto,
     description:
-      'Email and phone verification are required to perform this action',
+      'Email and phone verification are required, or the caller owns the opportunity',
+  })
+  @ApiResponse({
+    status: 409,
+    type: ErrorResponseDto,
+    description:
+      'The caller already has an active proposal on this opportunity',
   })
   submitProposal(
     @Param('id', ParseUUIDPipe) id: string,
@@ -136,10 +155,47 @@ export class TalentMarketplaceController {
   }
 
   @Get('proposals/me')
-  @ApiOperation({ summary: "List the caller's proposals" })
+  @ApiOperation({
+    summary: 'Proposals you submitted as an expert',
+    description:
+      'Returns proposals authored by the caller. Employers should use GET /proposals/received instead.',
+  })
   @ApiStandardArrayResponse(ProposalResponseDto)
   listMyProposals(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyProposals(user.id);
+  }
+
+  @Get('proposals/received')
+  @ApiOperation({
+    summary: 'Proposals received on opportunities you own',
+    description:
+      'Supports optional status and opportunityId filters plus page/limit pagination.',
+  })
+  @ApiPaginatedResponse(ProposalResponseDto)
+  listReceived(
+    @CurrentUser() user: ICurrentUser,
+    @Query() query: EmployerProposalsQueryDto,
+  ) {
+    return this.service.listReceivedProposals(user.id, query);
+  }
+
+  @Get('proposals/:id')
+  @ApiOperation({
+    summary: 'Get a proposal by id',
+    description:
+      'Only the opportunity owner or the proposal author can view the proposal.',
+  })
+  @ApiStandardResponse(ProposalResponseDto)
+  @ApiResponse({
+    status: 403,
+    type: ErrorResponseDto,
+    description: 'The caller is not the opportunity owner or proposal author',
+  })
+  getProposal(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: ICurrentUser,
+  ) {
+    return this.service.getProposal(id, user.id);
   }
 
   @Patch('proposals/:id/shortlist')

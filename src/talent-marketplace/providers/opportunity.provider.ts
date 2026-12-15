@@ -9,6 +9,8 @@ import { Opportunity } from '../entities/opportunity.entity';
 import { OpportunityStatus } from '../enums/opportunity-status.enum';
 import { CreateOpportunityDto } from '../dtos/create-opportunity.dto';
 import { UpdateOpportunityDto } from '../dtos/update-opportunity.dto';
+import { EmployerOpportunityStatsDto } from '../dtos/employer-opportunity-stats.dto';
+import { ProposalStatus } from '../enums/proposal-status.enum';
 
 @Injectable()
 export class OpportunityProvider {
@@ -91,6 +93,59 @@ export class OpportunityProvider {
       where: { employerUserId },
       relations: ['employerUser'],
     });
+  }
+
+  async getEmployerStats(
+    employerUserId: string,
+  ): Promise<EmployerOpportunityStatsDto> {
+    const proposalStatuses = Object.values(ProposalStatus);
+    const query = this.repo
+      .createQueryBuilder('o')
+      .leftJoin('proposals', 'p', 'p.opportunity_id = o.id')
+      .select(
+        'COUNT(DISTINCT o.id) FILTER (WHERE o.status = :openStatus)',
+        'openPositions',
+      )
+      .addSelect(
+        'COUNT(DISTINCT o.id) FILTER (WHERE o.status = :filledStatus)',
+        'filled',
+      )
+      .addSelect('COUNT(p.id)', 'totalProposals')
+      .where('o.employer_user_id = :employerUserId', { employerUserId })
+      .setParameters({
+        openStatus: OpportunityStatus.OPEN,
+        filledStatus: OpportunityStatus.FILLED,
+      });
+
+    proposalStatuses.forEach((status, index) => {
+      const key = `status${index}`;
+      query
+        .addSelect(
+          `COUNT(p.id) FILTER (WHERE p.status = :${key})`,
+          `proposalStatus${index}`,
+        )
+        .setParameter(key, status);
+    });
+
+    const raw: Record<string, string | number | null> | undefined =
+      await query.getRawOne();
+
+    const proposalsByStatus = proposalStatuses.reduce<
+      Record<ProposalStatus, number>
+    >(
+      (counts, status, index) => {
+        counts[status] = Number(raw?.[`proposalStatus${index}`] ?? 0);
+        return counts;
+      },
+      {} as Record<ProposalStatus, number>,
+    );
+
+    return {
+      openPositions: Number(raw?.openPositions ?? 0),
+      filled: Number(raw?.filled ?? 0),
+      totalProposals: Number(raw?.totalProposals ?? 0),
+      proposalsByStatus,
+    };
   }
 
   async search(filters: {

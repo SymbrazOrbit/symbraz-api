@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 import { TalentMarketplaceService } from './talent-marketplace.service';
 import { OpportunityProvider } from './providers/opportunity.provider';
@@ -25,12 +29,18 @@ describe('TalentMarketplaceService', () => {
   let service: TalentMarketplaceService;
   let opportunityProvider: {
     findOwnedById: jest.Mock;
+    findById: jest.Mock;
     setStatus: jest.Mock;
+    getEmployerStats: jest.Mock;
   };
   let proposalProvider: {
     findById: jest.Mock;
     setStatus: jest.Mock;
+    create: jest.Mock;
+    withdraw: jest.Mock;
     listByOpportunity: jest.Mock;
+    listByExpert: jest.Mock;
+    listReceivedByEmployer: jest.Mock;
     countAcceptedByOpportunity: jest.Mock;
   };
   let contractProvider: {
@@ -114,12 +124,18 @@ describe('TalentMarketplaceService', () => {
     jest.clearAllMocks();
     opportunityProvider = {
       findOwnedById: jest.fn(),
+      findById: jest.fn(),
       setStatus: jest.fn(),
+      getEmployerStats: jest.fn(),
     };
     proposalProvider = {
       findById: jest.fn(),
       setStatus: jest.fn(),
+      create: jest.fn(),
+      withdraw: jest.fn(),
       listByOpportunity: jest.fn(),
+      listByExpert: jest.fn(),
+      listReceivedByEmployer: jest.fn(),
       countAcceptedByOpportunity: jest.fn().mockResolvedValue(1),
     };
     contractProvider = {
@@ -726,6 +742,178 @@ describe('TalentMarketplaceService', () => {
         [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
       );
       expect(result.status).toBe(ProposalStatus.REVISION_REQUESTED);
+    });
+  });
+
+  describe('employer proposals and opportunity stats', () => {
+    const createProposalDto = {
+      coverLetter: 'I can help',
+      technicalApproach: 'Build and test',
+      budget: '1000.00',
+      proposedMilestones: [],
+    };
+
+    it('returns received proposals with pagination metadata and mapped DTOs', async () => {
+      proposalProvider.listReceivedByEmployer.mockResolvedValue({
+        items: [proposal],
+        total: 1,
+        page: 2,
+        limit: 10,
+        pages: 1,
+      });
+
+      const result = await service.listReceivedProposals(ownerId, {
+        status: ProposalStatus.SUBMITTED,
+        opportunityId: opportunity.id,
+        page: 2,
+        limit: 10,
+      });
+
+      expect(proposalProvider.listReceivedByEmployer).toHaveBeenCalledWith(
+        ownerId,
+        {
+          status: ProposalStatus.SUBMITTED,
+          opportunityId: opportunity.id,
+          page: 2,
+          limit: 10,
+        },
+      );
+      expect(result).toMatchObject({
+        total: 1,
+        page: 2,
+        limit: 10,
+        pages: 1,
+      });
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]).toMatchObject({
+        id: proposalId,
+        expertUser: {
+          id: expertUserId,
+          displayName: expertUser.displayName,
+        },
+        opportunity: { id: opportunity.id },
+      });
+    });
+
+    it('defaults received proposal pagination to page 1 and limit 20', async () => {
+      proposalProvider.listReceivedByEmployer.mockResolvedValue({
+        items: [],
+        total: 0,
+        page: 1,
+        limit: 20,
+        pages: 1,
+      });
+
+      await service.listReceivedProposals(ownerId, {});
+
+      expect(proposalProvider.listReceivedByEmployer).toHaveBeenCalledWith(
+        ownerId,
+        {
+          status: undefined,
+          opportunityId: undefined,
+          page: 1,
+          limit: 20,
+        },
+      );
+    });
+
+    it('allows the opportunity owner and proposal author to view a proposal', async () => {
+      proposalProvider.findById.mockResolvedValue(proposal);
+
+      await expect(
+        service.getProposal(proposalId, ownerId),
+      ).resolves.toMatchObject({ id: proposalId });
+      await expect(
+        service.getProposal(proposalId, expertUserId),
+      ).resolves.toMatchObject({ id: proposalId });
+      expect(proposalProvider.findById).toHaveBeenCalledTimes(2);
+    });
+
+    it('rejects unrelated users viewing a proposal', async () => {
+      proposalProvider.findById.mockResolvedValue(proposal);
+
+      await expect(service.getProposal(proposalId, strangerId)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('returns employer opportunity stats from the provider', async () => {
+      const stats = {
+        openPositions: 2,
+        filled: 1,
+        totalProposals: 4,
+        proposalsByStatus: {
+          submitted: 2,
+          shortlisted: 1,
+          accepted: 1,
+          rejected: 0,
+          revision_requested: 0,
+          withdrawn: 0,
+        },
+      };
+      opportunityProvider.getEmployerStats.mockResolvedValue(stats);
+
+      await expect(service.getMyOpportunityStats(ownerId)).resolves.toEqual(
+        stats,
+      );
+      expect(opportunityProvider.getEmployerStats).toHaveBeenCalledWith(
+        ownerId,
+      );
+    });
+
+    it('blocks an employer from proposing to their own opportunity', async () => {
+      opportunityProvider.findById.mockResolvedValue(opportunity);
+
+      await expect(
+        service.submitProposal(opportunity.id, ownerId, createProposalDto),
+      ).rejects.toThrow(ForbiddenException);
+      expect(proposalProvider.create).not.toHaveBeenCalled();
+    });
+
+    it('blocks proposals on opportunities that are not open', async () => {
+      opportunityProvider.findById.mockResolvedValue({
+        ...opportunity,
+        status: OpportunityStatus.CLOSED,
+      });
+
+      await expect(
+        service.submitProposal(opportunity.id, expertUserId, createProposalDto),
+      ).rejects.toThrow(BadRequestException);
+      expect(proposalProvider.create).not.toHaveBeenCalled();
+    });
+
+    it('creates a proposal on an open opportunity owned by someone else', async () => {
+      opportunityProvider.findById.mockResolvedValue(opportunity);
+      proposalProvider.create.mockResolvedValue(proposal);
+
+      const result = await service.submitProposal(
+        opportunity.id,
+        expertUserId,
+        createProposalDto,
+      );
+
+      expect(proposalProvider.create).toHaveBeenCalledWith(
+        opportunity.id,
+        expertUserId,
+        createProposalDto,
+      );
+      expect(result).toMatchObject({
+        id: proposalId,
+        status: ProposalStatus.SUBMITTED,
+      });
+    });
+
+    it('propagates a duplicate proposal conflict', async () => {
+      opportunityProvider.findById.mockResolvedValue(opportunity);
+      proposalProvider.create.mockRejectedValue(
+        new ConflictException(
+          'You have already submitted a proposal for this opportunity',
+        ),
+      );
+
+      await expect(
+        service.submitProposal(opportunity.id, expertUserId, createProposalDto),
+      ).rejects.toThrow(ConflictException);
     });
   });
 });

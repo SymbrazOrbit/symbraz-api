@@ -38,6 +38,8 @@ import {
   MilestoneResponseDto,
   toMilestoneResponse,
 } from './dtos/milestone-response.dto';
+import { EmployerProposalsQueryDto } from './dtos/employer-proposals-query.dto';
+import { EmployerOpportunityStatsDto } from './dtos/employer-opportunity-stats.dto';
 
 const DEFAULT_COMMISSION_PERCENT = 10; // TODO: Admin-configurable, see Learning Marketplace note
 
@@ -118,11 +120,28 @@ export class TalentMarketplaceService {
     return opportunities.map(toOpportunityResponse);
   }
 
+  async getMyOpportunityStats(
+    employerUserId: string,
+  ): Promise<EmployerOpportunityStatsDto> {
+    return this.opportunityProvider.getEmployerStats(employerUserId);
+  }
+
   async submitProposal(
     opportunityId: string,
     expertUserId: string,
     dto: CreateProposalDto,
   ): Promise<ProposalResponseDto> {
+    const opportunity = await this.opportunityProvider.findById(opportunityId);
+
+    if (opportunity.employerUserId === expertUserId) {
+      throw new ForbiddenException(
+        'You cannot submit a proposal to your own opportunity',
+      );
+    }
+    if (opportunity.status !== OpportunityStatus.OPEN) {
+      throw new BadRequestException('Opportunity is not open for proposals');
+    }
+
     const proposal = await this.proposalProvider.create(
       opportunityId,
       expertUserId,
@@ -185,6 +204,51 @@ export class TalentMarketplaceService {
   async listMyProposals(expertUserId: string): Promise<ProposalResponseDto[]> {
     const proposals = await this.proposalProvider.listByExpert(expertUserId);
     return proposals.map(toProposalResponse);
+  }
+
+  async listReceivedProposals(
+    employerUserId: string,
+    filters: EmployerProposalsQueryDto,
+  ): Promise<{
+    items: ProposalResponseDto[];
+    total: number;
+    page: number;
+    limit: number;
+    pages: number;
+  }> {
+    const page = filters.page ?? 1;
+    const limit = filters.limit ?? 20;
+    const result = await this.proposalProvider.listReceivedByEmployer(
+      employerUserId,
+      {
+        status: filters.status,
+        opportunityId: filters.opportunityId,
+        page,
+        limit,
+      },
+    );
+
+    return {
+      ...result,
+      items: result.items.map(toProposalResponse),
+    };
+  }
+
+  async getProposal(
+    id: string,
+    callerUserId: string,
+  ): Promise<ProposalResponseDto> {
+    const proposal = await this.proposalProvider.findById(id);
+    const isOpportunityOwner =
+      proposal.opportunity?.employerUserId === callerUserId;
+
+    if (!isOpportunityOwner && proposal.expertUserId !== callerUserId) {
+      throw new ForbiddenException(
+        'Only the opportunity owner or proposal author can view this proposal',
+      );
+    }
+
+    return toProposalResponse(proposal);
   }
 
   /**
