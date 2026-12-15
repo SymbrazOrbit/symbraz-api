@@ -4,11 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, FindOneOptions, Repository } from 'typeorm';
 import { Opportunity } from '../entities/opportunity.entity';
 import { OpportunityStatus } from '../enums/opportunity-status.enum';
 import { CreateOpportunityDto } from '../dtos/create-opportunity.dto';
 import { UpdateOpportunityDto } from '../dtos/update-opportunity.dto';
+import { EmployerOpportunityStatsDto } from '../dtos/employer-opportunity-stats.dto';
+import { ProposalStatus } from '../enums/proposal-status.enum';
 
 @Injectable()
 export class OpportunityProvider {
@@ -26,12 +28,24 @@ export class OpportunityProvider {
       employerUserId,
       status: OpportunityStatus.DRAFT,
     });
-    
-    return this.repo.save(opp);
+
+    const saved = await this.repo.save(opp);
+    return this.findById(saved.id);
   }
 
-  async findById(id: string): Promise<Opportunity> {
-    const opp = await this.repo.findOne({ where: { id } });
+  async findById(
+    id: string,
+    manager?: EntityManager,
+    lockForUpdate = false,
+  ): Promise<Opportunity> {
+    const repository = manager ? manager.getRepository(Opportunity) : this.repo;
+    const options: FindOneOptions<Opportunity> = { where: { id } };
+    if (manager && lockForUpdate) {
+      options.lock = { mode: 'pessimistic_write' };
+    } else {
+      options.relations = ['employerUser'];
+    }
+    const opp = await repository.findOne(options);
     if (!opp) throw new NotFoundException('Opportunity not found');
 
     return opp;
@@ -40,8 +54,10 @@ export class OpportunityProvider {
   async findOwnedById(
     id: string,
     employerUserId: string,
+    manager?: EntityManager,
+    lockForUpdate = false,
   ): Promise<Opportunity> {
-    const opp = await this.findById(id);
+    const opp = await this.findById(id, manager, lockForUpdate);
     this.assertOwnership(opp, employerUserId);
     return opp;
   }
@@ -62,16 +78,74 @@ export class OpportunityProvider {
     id: string,
     employerUserId: string,
     status: OpportunityStatus,
+    manager?: EntityManager,
   ): Promise<Opportunity> {
-    const opp = await this.findById(id);
+    const repository = manager ? manager.getRepository(Opportunity) : this.repo;
+    const opp = await this.findById(id, manager);
     this.assertOwnership(opp, employerUserId);
     opp.status = status;
 
-    return this.repo.save(opp);
+    return repository.save(opp);
   }
 
   async listByEmployer(employerUserId: string): Promise<Opportunity[]> {
-    return this.repo.find({ where: { employerUserId } });
+    return this.repo.find({
+      where: { employerUserId },
+      relations: ['employerUser'],
+    });
+  }
+
+  async getEmployerStats(
+    employerUserId: string,
+  ): Promise<EmployerOpportunityStatsDto> {
+    const proposalStatuses = Object.values(ProposalStatus);
+    const query = this.repo
+      .createQueryBuilder('o')
+      .leftJoin('proposals', 'p', 'p.opportunity_id = o.id')
+      .select(
+        'COUNT(DISTINCT o.id) FILTER (WHERE o.status = :openStatus)',
+        'openPositions',
+      )
+      .addSelect(
+        'COUNT(DISTINCT o.id) FILTER (WHERE o.status = :filledStatus)',
+        'filled',
+      )
+      .addSelect('COUNT(p.id)', 'totalProposals')
+      .where('o.employer_user_id = :employerUserId', { employerUserId })
+      .setParameters({
+        openStatus: OpportunityStatus.OPEN,
+        filledStatus: OpportunityStatus.FILLED,
+      });
+
+    proposalStatuses.forEach((status, index) => {
+      const key = `status${index}`;
+      query
+        .addSelect(
+          `COUNT(p.id) FILTER (WHERE p.status = :${key})`,
+          `proposalStatus${index}`,
+        )
+        .setParameter(key, status);
+    });
+
+    const raw: Record<string, string | number | null> | undefined =
+      await query.getRawOne();
+
+    const proposalsByStatus = proposalStatuses.reduce<
+      Record<ProposalStatus, number>
+    >(
+      (counts, status, index) => {
+        counts[status] = Number(raw?.[`proposalStatus${index}`] ?? 0);
+        return counts;
+      },
+      {} as Record<ProposalStatus, number>,
+    );
+
+    return {
+      openPositions: Number(raw?.openPositions ?? 0),
+      filled: Number(raw?.filled ?? 0),
+      totalProposals: Number(raw?.totalProposals ?? 0),
+      proposalsByStatus,
+    };
   }
 
   async search(filters: {
@@ -81,6 +155,7 @@ export class OpportunityProvider {
   }): Promise<Opportunity[]> {
     const query = this.repo
       .createQueryBuilder('o')
+      .leftJoinAndSelect('o.employerUser', 'employerUser')
       .where('o.status = :status', { status: OpportunityStatus.OPEN });
 
     if (filters.skill)

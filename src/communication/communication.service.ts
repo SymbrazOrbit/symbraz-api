@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { EntityManager } from 'typeorm';
 import { ConversationProvider } from './providers/conversation.provider';
 import { MessageProvider } from './providers/message.provider';
 import { MeetingProvider } from './providers/meeting.provider';
@@ -6,6 +7,7 @@ import { ConversationType } from './enums/conversation-type.enum';
 import { Conversation } from './entities/conversation.entity';
 import { Message } from './entities/message.entity';
 import { Meeting } from './entities/meeting.entity';
+import { MarkConversationReadResponseDto } from './dtos/mark-conversation-read-response.dto';
 
 @Injectable()
 export class CommunicationService {
@@ -20,18 +22,21 @@ export class CommunicationService {
     relatedEntityType: string,
     relatedEntityId: string,
     participantUserIds: string[],
+    manager?: EntityManager,
   ): Promise<{ conversation: Conversation; meeting: Meeting }> {
     const conversation = await this.conversationProvider.createForEntity(
       ConversationType.BOOKING,
       relatedEntityType,
       relatedEntityId,
       participantUserIds,
+      manager,
     );
 
     const meeting = await this.meetingProvider.createForEntity(
       conversation.id,
       relatedEntityType,
       relatedEntityId,
+      manager,
     );
 
     return { conversation, meeting };
@@ -59,8 +64,9 @@ export class CommunicationService {
   async markConversationRead(
     conversationId: string,
     userId: string,
-  ): Promise<void> {
-    return this.conversationProvider.markRead(conversationId, userId);
+  ): Promise<MarkConversationReadResponseDto> {
+    await this.conversationProvider.markRead(conversationId, userId);
+    return { read: true };
   }
 
   async startMeeting(meetingId: string, userId: string): Promise<Meeting> {

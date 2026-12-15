@@ -55,24 +55,43 @@ export class VerificationCodeProvider {
     });
 
     if (!entry) {
-      throw new BadRequestException('No pending verification code, request a new one');
+      throw new BadRequestException(
+        'No pending verification code, request a new one',
+      );
     }
 
     if (entry.expiresAt < new Date()) {
       throw new BadRequestException('Verification code has expired');
     }
 
-    if (entry.attempts >= MAX_ATTEMPTS) {
+    const attemptResult = await this.repo
+      .createQueryBuilder()
+      .update(VerificationCode)
+      .set({ attempts: () => 'attempts + 1' })
+      .where('id = :id', { id: entry.id })
+      .andWhere('attempts < :maxAttempts', { maxAttempts: MAX_ATTEMPTS })
+      .execute();
+
+    if (!attemptResult.affected) {
       throw new BadRequestException('Too many attempts, request a new code');
     }
 
     if (entry.codeHash !== this.hash(code)) {
-      entry.attempts += 1;
-      await this.repo.save(entry);
       throw new BadRequestException('Invalid verification code');
     }
 
-    entry.consumedAt = new Date();
-    await this.repo.save(entry);
+    const consumeResult = await this.repo
+      .createQueryBuilder()
+      .update(VerificationCode)
+      .set({ consumedAt: new Date() })
+      .where('id = :id', { id: entry.id })
+      .andWhere('consumed_at IS NULL')
+      .execute();
+
+    if (!consumeResult.affected) {
+      throw new BadRequestException(
+        'No pending verification code, request a new one',
+      );
+    }
   }
 }

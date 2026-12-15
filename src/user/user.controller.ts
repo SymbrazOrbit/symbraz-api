@@ -1,6 +1,14 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+} from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserResponseDto } from './dtos/user-response.dto';
+import { UserPublicResponseDto } from './dtos/user-public-response.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
 import {
@@ -85,7 +93,7 @@ export class UserController {
       'controls are implemented.',
   })
   @ApiParam({ name: 'id', description: 'User UUID' })
-  @ApiStandardResponse(UserResponseDto)
+  @ApiStandardResponse(UserPublicResponseDto)
   @ApiResponse({
     status: 404,
     description: 'User not found',
@@ -93,9 +101,9 @@ export class UserController {
   })
   async getById(
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<UserResponseDto> {
+  ): Promise<UserPublicResponseDto> {
     const user = await this.userService.getById(id);
 
-    return UserResponseDto.fromEntity(user);
+    return UserPublicResponseDto.fromEntity(user);
   }
 }

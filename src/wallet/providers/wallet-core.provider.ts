@@ -19,7 +19,20 @@ export class WalletCoreProvider {
     private readonly dataSource: DataSource,
   ) {}
 
-  async getOrCreateForUser(userId: string): Promise<Wallet> {
+  async getOrCreateForUser(
+    userId: string,
+    manager?: EntityManager,
+  ): Promise<Wallet> {
+    if (manager) {
+      const repository = manager.getRepository(Wallet);
+      const existing = await repository.findOne({ where: { userId } });
+      if (existing) {
+        return existing;
+      }
+
+      return repository.save(repository.create({ userId }));
+    }
+
     const existing = await this.walletRepository.findOne({ where: { userId } });
 
     if (existing) {
@@ -41,6 +54,19 @@ export class WalletCoreProvider {
 
       return created;
     }
+  }
+
+  async findByUserId(userId: string): Promise<Wallet | null> {
+    return this.walletRepository.findOne({ where: { userId } });
+  }
+
+  async findBalance(
+    walletId: string,
+    currency: CurrencyCode,
+  ): Promise<WalletBalance | null> {
+    return this.dataSource
+      .getRepository(WalletBalance)
+      .findOne({ where: { walletId, currency } });
   }
 
   async findById(id: string): Promise<Wallet> {

@@ -26,16 +26,19 @@ export class EscrowProvider {
     private readonly coreProvider: WalletCoreProvider,
   ) {}
 
-  async createHold(params: {
-    payerWalletId: string;
-    payeeWalletId: string;
-    currency: CurrencyCode;
-    amount: string;
-    commissionPercent: number;
-    relatedEntityType: string;
-    relatedEntityId: string;
-    autoReleaseAt?: Date;
-  }): Promise<EscrowHold> {
+  async createHold(
+    params: {
+      payerWalletId: string;
+      payeeWalletId: string;
+      currency: CurrencyCode;
+      amount: string;
+      commissionPercent: number;
+      relatedEntityType: string;
+      relatedEntityId: string;
+      autoReleaseAt?: Date;
+    },
+    manager?: EntityManager,
+  ): Promise<EscrowHold> {
     if (params.payerWalletId === params.payeeWalletId) {
       throw new BadRequestException('Payer and payee wallets must differ');
     }
@@ -50,68 +53,86 @@ export class EscrowProvider {
       );
     }
 
-    return this.dataSource.transaction(async (manager) => {
-      const payerWallet = await manager.findOne(Wallet, {
-        where: { id: params.payerWalletId },
-      });
+    if (manager) {
+      return this.createHoldWithManager(manager, params);
+    }
 
-      if (!payerWallet || payerWallet.status !== WalletStatus.ACTIVE) {
-        throw new BadRequestException('Payer wallet not found or not active');
-      }
+    return this.dataSource.transaction((transactionManager) =>
+      this.createHoldWithManager(transactionManager, params),
+    );
+  }
 
-      const payerBalance = await this.coreProvider.getOrCreateBalanceLocked(
-        manager,
-        params.payerWalletId,
-        params.currency,
-      );
-
-      if (
-        !MoneyUtil.isGreaterThanOrEqual(payerBalance.balance, params.amount)
-      ) {
-        throw new BadRequestException('Insufficient balance to fund escrow');
-      }
-
-      payerBalance.balance = MoneyUtil.subtract(
-        payerBalance.balance,
-        params.amount,
-      );
-      await manager.save(payerBalance);
-
-      const commissionAmount = MoneyUtil.percentageOf(
-        params.amount,
-        params.commissionPercent,
-      );
-
-      const hold = await manager.save(
-        manager.create(EscrowHold, {
-          payerWalletId: params.payerWalletId,
-          payeeWalletId: params.payeeWalletId,
-          currency: params.currency,
-          amount: params.amount,
-          commissionAmount,
-          status: EscrowStatus.HELD,
-          relatedEntityType: params.relatedEntityType,
-          relatedEntityId: params.relatedEntityId,
-          autoReleaseAt: params.autoReleaseAt,
-        }),
-      );
-
-      await manager.save(
-        manager.create(WalletTransaction, {
-          walletId: params.payerWalletId,
-          type: TransactionType.ESCROW_HOLD,
-          currency: params.currency,
-          amount: params.amount,
-          balanceAfter: payerBalance.balance,
-          status: TransactionStatus.COMPLETED,
-          paymentMethod: PaymentMethod.INTERNAL,
-          counterpartyWalletId: params.payeeWalletId,
-          escrowHoldId: hold.id,
-        }),
-      );
-
-      return hold;
+  private async createHoldWithManager(
+    manager: EntityManager,
+    params: {
+      payerWalletId: string;
+      payeeWalletId: string;
+      currency: CurrencyCode;
+      amount: string;
+      commissionPercent: number;
+      relatedEntityType: string;
+      relatedEntityId: string;
+      autoReleaseAt?: Date;
+    },
+  ): Promise<EscrowHold> {
+    const payerWallet = await manager.findOne(Wallet, {
+      where: { id: params.payerWalletId },
     });
+
+    if (!payerWallet || payerWallet.status !== WalletStatus.ACTIVE) {
+      throw new BadRequestException('Payer wallet not found or not active');
+    }
+
+    const payerBalance = await this.coreProvider.getOrCreateBalanceLocked(
+      manager,
+      params.payerWalletId,
+      params.currency,
+    );
+
+    if (!MoneyUtil.isGreaterThanOrEqual(payerBalance.balance, params.amount)) {
+      throw new BadRequestException('Insufficient balance to fund escrow');
+    }
+
+    payerBalance.balance = MoneyUtil.subtract(
+      payerBalance.balance,
+      params.amount,
+    );
+    await manager.save(payerBalance);
+
+    const commissionAmount = MoneyUtil.percentageOf(
+      params.amount,
+      params.commissionPercent,
+    );
+
+    const hold = await manager.save(
+      manager.create(EscrowHold, {
+        payerWalletId: params.payerWalletId,
+        payeeWalletId: params.payeeWalletId,
+        currency: params.currency,
+        amount: params.amount,
+        commissionAmount,
+        status: EscrowStatus.HELD,
+        relatedEntityType: params.relatedEntityType,
+        relatedEntityId: params.relatedEntityId,
+        autoReleaseAt: params.autoReleaseAt,
+      }),
+    );
+
+    await manager.save(
+      manager.create(WalletTransaction, {
+        walletId: params.payerWalletId,
+        type: TransactionType.ESCROW_HOLD,
+        currency: params.currency,
+        amount: params.amount,
+        balanceAfter: payerBalance.balance,
+        status: TransactionStatus.COMPLETED,
+        paymentMethod: PaymentMethod.INTERNAL,
+        counterpartyWalletId: params.payeeWalletId,
+        escrowHoldId: hold.id,
+      }),
+    );
+
+    return hold;
   }
 
   async release(

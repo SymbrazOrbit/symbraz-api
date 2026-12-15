@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { Conversation } from '../entities/conversation.entity';
 import { ConversationParticipant } from '../entities/conversation-participant.entity';
 import { ConversationType } from '../enums/conversation-type.enum';
@@ -19,14 +19,28 @@ export class ConversationProvider {
     relatedEntityType: string,
     relatedEntityId: string,
     participantUserIds: string[],
+    manager?: EntityManager,
   ): Promise<Conversation> {
-    const conversation = await this.conversationRepository.save(
-      this.conversationRepository.create({ type, relatedEntityType, relatedEntityId }),
+    const conversationRepository = manager
+      ? manager.getRepository(Conversation)
+      : this.conversationRepository;
+    const participantRepository = manager
+      ? manager.getRepository(ConversationParticipant)
+      : this.participantRepository;
+    const conversation = await conversationRepository.save(
+      conversationRepository.create({
+        type,
+        relatedEntityType,
+        relatedEntityId,
+      }),
     );
 
-    await this.participantRepository.save(
+    await participantRepository.save(
       participantUserIds.map((userId) =>
-        this.participantRepository.create({ conversationId: conversation.id, userId }),
+        participantRepository.create({
+          conversationId: conversation.id,
+          userId,
+        }),
       ),
     );
 
@@ -34,7 +48,9 @@ export class ConversationProvider {
   }
 
   async findById(id: string): Promise<Conversation> {
-    const conversation = await this.conversationRepository.findOne({ where: { id } });
+    const conversation = await this.conversationRepository.findOne({
+      where: { id },
+    });
 
     if (!conversation) {
       throw new NotFoundException('Conversation not found');
@@ -43,7 +59,10 @@ export class ConversationProvider {
     return conversation;
   }
 
-  async isParticipant(conversationId: string, userId: string): Promise<boolean> {
+  async isParticipant(
+    conversationId: string,
+    userId: string,
+  ): Promise<boolean> {
     const participant = await this.participantRepository.findOne({
       where: { conversationId, userId },
     });
@@ -52,7 +71,9 @@ export class ConversationProvider {
   }
 
   async listForUser(userId: string): Promise<Conversation[]> {
-    const participations = await this.participantRepository.find({ where: { userId } });
+    const participations = await this.participantRepository.find({
+      where: { userId },
+    });
     const ids = participations.map((p) => p.conversationId);
 
     if (ids.length === 0) return [];

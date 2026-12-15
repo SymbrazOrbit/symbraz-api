@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import { Meeting } from '../entities/meeting.entity';
 import { MeetingStatus } from '../enums/meeting-status.enum';
@@ -23,14 +23,18 @@ export class MeetingProvider {
     conversationId: string,
     relatedEntityType: string,
     relatedEntityId: string,
+    manager?: EntityManager,
   ): Promise<Meeting> {
-    const meeting = this.meetingRepository.create({
+    const meetingRepository = manager
+      ? manager.getRepository(Meeting)
+      : this.meetingRepository;
+    const meeting = meetingRepository.create({
       conversationId,
       relatedEntityType,
       relatedEntityId,
     });
 
-    return this.meetingRepository.save(meeting);
+    return meetingRepository.save(meeting);
   }
 
   async start(id: string, userId: string): Promise<Meeting> {

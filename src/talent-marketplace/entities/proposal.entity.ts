@@ -1,4 +1,4 @@
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity';
 import { Opportunity } from './opportunity.entity';
 import { User } from '../../user/user.entity';
@@ -6,6 +6,14 @@ import { ProposalStatus } from '../enums/proposal-status.enum';
 import { IProposedMilestone } from '../interfaces/proposed-milestone.interface';
 
 @Entity('proposals')
+@Index(
+  'UQ_proposals_active_expert_opportunity',
+  ['opportunityId', 'expertUserId'],
+  {
+    unique: true,
+    where: `"status" <> 'withdrawn'`,
+  },
+)
 export class Proposal extends BaseEntity {
   @Column({ name: 'opportunity_id' })
   opportunityId: string;
@@ -21,16 +29,16 @@ export class Proposal extends BaseEntity {
   @JoinColumn({ name: 'expert_user_id' })
   expertUser: User;
 
-  @Column({ type: 'text', name: 'cover_letter' }) 
+  @Column({ type: 'text', name: 'cover_letter' })
   coverLetter: string;
 
-  @Column({ type: 'text', name: 'technical_approach' }) 
+  @Column({ type: 'text', name: 'technical_approach' })
   technicalApproach: string;
 
-  @Column({ nullable: true }) 
+  @Column({ nullable: true })
   timeline: string;
 
-  @Column({ type: 'numeric', precision: 18, scale: 2 }) 
+  @Column({ type: 'numeric', precision: 18, scale: 2 })
   budget: string;
 
   @Column({ type: 'jsonb', name: 'proposed_milestones', default: [] })
@@ -39,6 +47,10 @@ export class Proposal extends BaseEntity {
   @Column({ type: 'text', array: true, name: 'portfolio_refs', default: [] })
   portfolioRefs: string[];
 
-  @Column({ type: 'enum', enum: ProposalStatus, default: ProposalStatus.SUBMITTED })
+  @Column({
+    type: 'enum',
+    enum: ProposalStatus,
+    default: ProposalStatus.SUBMITTED,
+  })
   status: ProposalStatus;
 }

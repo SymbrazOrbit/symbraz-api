@@ -403,33 +403,54 @@ export class WalletService {
     );
   }
 
-  async createEscrowHold(params: {
-    payerUserId: string;
-    payeeUserId: string;
-    currency: CurrencyCode;
-    amount: string;
-    commissionPercent: number;
-    relatedEntityType: string;
-    relatedEntityId: string;
-    autoReleaseAt?: Date;
-  }): Promise<EscrowHold> {
+  async getAvailableBalance(
+    userId: string,
+    currency: CurrencyCode,
+  ): Promise<string> {
+    const wallet = await this.coreProvider.findByUserId(userId);
+    if (!wallet) {
+      return '0.00';
+    }
+
+    const balance = await this.coreProvider.findBalance(wallet.id, currency);
+    return balance?.balance ?? '0.00';
+  }
+
+  async createEscrowHold(
+    params: {
+      payerUserId: string;
+      payeeUserId: string;
+      currency: CurrencyCode;
+      amount: string;
+      commissionPercent: number;
+      relatedEntityType: string;
+      relatedEntityId: string;
+      autoReleaseAt?: Date;
+    },
+    manager?: EntityManager,
+  ): Promise<EscrowHold> {
     const payerWallet = await this.coreProvider.getOrCreateForUser(
       params.payerUserId,
+      manager,
     );
     const payeeWallet = await this.coreProvider.getOrCreateForUser(
       params.payeeUserId,
+      manager,
     );
 
-    return this.escrowProvider.createHold({
-      payerWalletId: payerWallet.id,
-      payeeWalletId: payeeWallet.id,
-      currency: params.currency,
-      amount: params.amount,
-      commissionPercent: params.commissionPercent,
-      relatedEntityType: params.relatedEntityType,
-      relatedEntityId: params.relatedEntityId,
-      autoReleaseAt: params.autoReleaseAt,
-    });
+    return this.escrowProvider.createHold(
+      {
+        payerWalletId: payerWallet.id,
+        payeeWalletId: payeeWallet.id,
+        currency: params.currency,
+        amount: params.amount,
+        commissionPercent: params.commissionPercent,
+        relatedEntityType: params.relatedEntityType,
+        relatedEntityId: params.relatedEntityId,
+        autoReleaseAt: params.autoReleaseAt,
+      },
+      manager,
+    );
   }
 
   async releaseEscrow(
