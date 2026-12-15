@@ -16,9 +16,15 @@ export class BookingLifecycleProvider {
     private readonly bookingRepository: Repository<Booking>,
   ) {}
 
-  async create(data: Partial<Booking>): Promise<Booking> {
-    const booking = this.bookingRepository.create(data);
-    return this.bookingRepository.save(booking);
+  async create(
+    data: Partial<Booking>,
+    manager?: EntityManager,
+  ): Promise<Booking> {
+    const repository = manager
+      ? manager.getRepository(Booking)
+      : this.bookingRepository;
+    const booking = repository.create(data);
+    return repository.save(booking);
   }
 
   async attachEscrowHold(
@@ -67,8 +73,13 @@ export class BookingLifecycleProvider {
     tutorUserId: string,
     rangeStart: Date,
     rangeEnd: Date,
+    manager?: EntityManager,
   ): Promise<Booking[]> {
-    return this.bookingRepository
+    const repository = manager
+      ? manager.getRepository(Booking)
+      : this.bookingRepository;
+
+    return repository
       .createQueryBuilder('booking')
       .where('booking.tutor_user_id = :tutorUserId', { tutorUserId })
       .andWhere('booking.status NOT IN (:...excludedStatuses)', {

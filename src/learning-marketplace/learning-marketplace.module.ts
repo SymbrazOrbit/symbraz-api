@@ -14,6 +14,7 @@ import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
 import { ServiceListingSearchProvider } from './providers/service-listing-search.provider';
 import { AvailabilityProvider } from './providers/availability.provider';
 import { AdminModule } from '../admin/admin.module';
+import { TutorAvailabilityModule } from '../tutor-availability/tutor-availability.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { AdminModule } from '../admin/admin.module';
     CommunicationModule,
     UserModule,
     forwardRef(() => AdminModule),
+    TutorAvailabilityModule,
   ],
   controllers: [LearningMarketplaceController],
   providers: [
