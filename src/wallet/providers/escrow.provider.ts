@@ -127,6 +127,13 @@ export class EscrowProvider {
         throw new NotFoundException('Escrow hold not found');
       }
 
+      if (
+        hold.status === EscrowStatus.RELEASED &&
+        hold.releaseTrigger === trigger
+      ) {
+        return hold;
+      }
+
       if (hold.status !== EscrowStatus.HELD) {
         throw new BadRequestException(
           'Escrow hold is not in a releasable state',

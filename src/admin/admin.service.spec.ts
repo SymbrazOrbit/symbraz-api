@@ -25,6 +25,8 @@ import { Milestone } from '../talent-marketplace/entities/milestone.entity';
 import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowHold } from '../wallet/entities/escrow-hold.entity';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { TutorProfileService } from '../tutor-profile/tutor-profile.service';
+import { TalentMarketplaceService } from '../talent-marketplace/talent-marketplace.service';
 
 describe('AdminService dispute handling', () => {
   let service: AdminService;
@@ -69,12 +71,19 @@ describe('AdminService dispute handling', () => {
   };
   const walletService = {
     getEscrowHold: jest.fn<(id: string) => Promise<EscrowHold>>(),
+    getWalletOwnerId: jest.fn<(id: string) => Promise<string>>(),
     releaseEscrow:
       jest.fn<
         (id: string, trigger: EscrowReleaseTrigger) => Promise<EscrowHold>
       >(),
     refundEscrow:
       jest.fn<(id: string, reason?: string) => Promise<EscrowHold>>(),
+  };
+  const tutorProfileService = {
+    assertKycVerified: jest.fn<(userId: string, message?: string) => Promise<unknown>>(),
+  };
+  const talentMarketplaceService = {
+    resolveMilestoneDispute: jest.fn<(id: string, status: MilestoneStatus) => Promise<Milestone>>(),
   };
 
   beforeEach(async () => {
@@ -98,6 +107,8 @@ describe('AdminService dispute handling', () => {
         },
         { provide: ContractProvider, useValue: contractProvider },
         { provide: MilestoneProvider, useValue: milestoneProvider },
+        { provide: TalentMarketplaceService, useValue: talentMarketplaceService },
+        { provide: TutorProfileService, useValue: tutorProfileService },
       ],
     }).compile();
 
@@ -361,6 +372,17 @@ describe('AdminService dispute handling', () => {
         id: 'hold-1',
         relatedEntityType: 'milestone',
         relatedEntityId: 'milestone-1',
+      });
+      walletService.getEscrowHold.mockResolvedValue({
+        id: 'hold-1',
+        payeeWalletId: 'payee-wallet-1',
+        relatedEntityType: 'booking',
+        relatedEntityId: 'booking-1',
+      });
+      walletService.getWalletOwnerId.mockResolvedValue('tutor-1');
+      tutorProfileService.assertKycVerified.mockResolvedValue(undefined);
+      talentMarketplaceService.resolveMilestoneDispute.mockResolvedValue({
+        id: 'milestone-1',
       });
     });
 

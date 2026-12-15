@@ -183,23 +183,13 @@ export class AdminService {
     if (dispute.escrowHoldId) {
       if (resolution === DisputeResolution.RELEASE_TO_PAYEE) {
         if (dispute.relatedEntityType === DisputeRelatedEntityType.BOOKING) {
-          const hold = await this.walletService.getEscrowHold(
+          await this.releaseBookingEscrowForDispute(dispute.escrowHoldId);
+        } else {
+          await this.walletService.releaseEscrow(
             dispute.escrowHoldId,
-          );
-          const payeeUserId = await this.walletService.getWalletOwnerId(
-            hold.payeeWalletId,
-          );
-
-          await this.tutorProfileService.assertKycVerified(
-            payeeUserId,
-            'Tutor KYC verification is required before receiving payment',
+            EscrowReleaseTrigger.ADMIN_RESOLUTION,
           );
         }
-
-        await this.walletService.releaseEscrow(
-          dispute.escrowHoldId,
-          EscrowReleaseTrigger.ADMIN_RESOLUTION,
-        );
       } else {
         await this.walletService.refundEscrow(dispute.escrowHoldId, notes);
       }
@@ -239,6 +229,25 @@ export class AdminService {
           'Unsupported dispute related entity type',
         );
     }
+  }
+
+  private async releaseBookingEscrowForDispute(
+    escrowHoldId: string,
+  ): Promise<void> {
+    const hold = await this.walletService.getEscrowHold(escrowHoldId);
+    const payeeUserId = await this.walletService.getWalletOwnerId(
+      hold.payeeWalletId,
+    );
+
+    await this.tutorProfileService.assertKycVerified(
+      payeeUserId,
+      'Tutor KYC verification is required before receiving payment',
+    );
+
+    await this.walletService.releaseEscrow(
+      escrowHoldId,
+      EscrowReleaseTrigger.ADMIN_RESOLUTION,
+    );
   }
 
   private async reconcileBookingStatus(

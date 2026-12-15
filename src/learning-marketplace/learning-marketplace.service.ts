@@ -200,20 +200,17 @@ export class LearningMarketplaceService {
    */
   async completeBooking(id: string, userId: string): Promise<Booking> {
     const booking = await this.bookingProvider.complete(id, userId);
+    await this.releaseEscrowIfCompleted(booking);
+    return booking;
+  }
 
+  private async releaseEscrowIfCompleted(booking: Booking): Promise<void> {
     if (booking.status === BookingStatus.COMPLETED && booking.escrowHoldId) {
       await this.walletService.releaseEscrow(
         booking.escrowHoldId,
         EscrowReleaseTrigger.SESSION_COMPLETED,
       );
-
-      await this.walletService.releaseEscrow(
-        booking.escrowHoldId,
-        EscrowReleaseTrigger.SESSION_COMPLETED,
-      );
     }
-
-    return booking;
   }
 
   async disputeBooking(
