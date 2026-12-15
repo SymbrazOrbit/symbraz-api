@@ -1,4 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { TutorProfile } from '../tutor-profile/entities/tutor-profile.entity';
+import { TutorAvailabilityService } from '../tutor-availability/tutor-availability.service';
 import { ServiceListingProvider } from './providers/service-listing.provider';
 import { ServiceListingSearchProvider } from './providers/service-listing-search.provider';
 import { BookingLifecycleProvider } from './providers/booking-lifecycle.provider';
@@ -40,6 +48,10 @@ export class LearningMarketplaceService {
     private readonly walletService: WalletService,
     private readonly communicationService: CommunicationService,
     private readonly disputeOrchestratorProvider: DisputeOrchestratorProvider,
+    @Optional()
+    private readonly tutorAvailabilityService?: TutorAvailabilityService,
+    @Optional()
+    private readonly dataSource?: DataSource,
   ) {}
 
   async createListing(
@@ -124,19 +136,75 @@ export class LearningMarketplaceService {
     const listing = await this.listingProvider.findPublishedById(
       dto.serviceListingId,
     );
+    const scheduledStartAt = new Date(dto.scheduledStartAt);
+    const scheduledEndAt = new Date(dto.scheduledEndAt);
 
-    const booking = await this.bookingProvider.create({
+    this.validateBookingWindow(scheduledStartAt, scheduledEndAt);
+
+    const bookingData: Partial<Booking> = {
       serviceListingId: listing.id,
       learnerUserId,
       tutorUserId: listing.tutorUserId,
       bookingType: dto.bookingType,
-      scheduledStartAt: new Date(dto.scheduledStartAt),
-      scheduledEndAt: new Date(dto.scheduledEndAt),
+      scheduledStartAt,
+      scheduledEndAt,
       timezone: listing.timezone,
       price: listing.price,
       currency: listing.currency,
       commissionPercent: DEFAULT_COMMISSION_PERCENT.toString(),
-    });
+    };
+
+    let booking: Booking;
+
+    if (this.dataSource) {
+      booking = await this.dataSource.transaction(async (manager) => {
+        await manager.getRepository(TutorProfile).findOne({
+          where: { id: listing.tutorProfileId },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (this.tutorAvailabilityService) {
+          await this.tutorAvailabilityService.assertSlotAvailable(
+            listing.tutorProfileId,
+            scheduledStartAt,
+            scheduledEndAt,
+          );
+        }
+
+        const conflicts = await this.bookingProvider.listActiveForTutorInRange(
+          listing.tutorUserId,
+          scheduledStartAt,
+          scheduledEndAt,
+          manager,
+        );
+
+        if (conflicts.length > 0) {
+          throw new ConflictException('That time slot was just taken');
+        }
+
+        return this.bookingProvider.create(bookingData, manager);
+      });
+    } else {
+      if (this.tutorAvailabilityService) {
+        await this.tutorAvailabilityService.assertSlotAvailable(
+          listing.tutorProfileId,
+          scheduledStartAt,
+          scheduledEndAt,
+        );
+      }
+
+      const conflicts = await this.bookingProvider.listActiveForTutorInRange(
+        listing.tutorUserId,
+        scheduledStartAt,
+        scheduledEndAt,
+      );
+
+      if (conflicts.length > 0) {
+        throw new ConflictException('That time slot was just taken');
+      }
+
+      booking = await this.bookingProvider.create(bookingData);
+    }
 
     const escrowHold = await this.walletService.createEscrowHold({
       payerUserId: learnerUserId,
@@ -216,6 +284,44 @@ export class LearningMarketplaceService {
     const booking = await this.bookingProvider.complete(id, userId);
     await this.releaseEscrowIfCompleted(booking);
     return toBookingDisplayResponse(booking);
+  }
+
+  private validateBookingWindow(
+    scheduledStartAt: Date,
+    scheduledEndAt: Date,
+  ): void {
+    if (
+      Number.isNaN(scheduledStartAt.getTime()) ||
+      Number.isNaN(scheduledEndAt.getTime())
+    ) {
+      throw new BadRequestException('Invalid scheduled start or end time');
+    }
+
+    if (scheduledStartAt.getTime() <= Date.now()) {
+      throw new BadRequestException('scheduledStartAt must be in the future');
+    }
+
+    const durationMs = scheduledEndAt.getTime() - scheduledStartAt.getTime();
+
+    if (durationMs <= 0) {
+      throw new BadRequestException(
+        'scheduledEndAt must be after scheduledStartAt',
+      );
+    }
+
+    if (durationMs % 60_000 !== 0) {
+      throw new BadRequestException(
+        'Booking duration must be in whole minutes',
+      );
+    }
+
+    const durationMinutes = durationMs / 60_000;
+
+    if (durationMinutes < 15 || durationMinutes > 240) {
+      throw new BadRequestException(
+        'Booking duration must be between 15 and 240 minutes',
+      );
+    }
   }
 
   private async releaseEscrowIfCompleted(booking: Booking): Promise<void> {

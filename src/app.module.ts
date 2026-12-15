@@ -20,6 +20,7 @@ import { ProfileSharedModule } from './profile-shared/profile-shared.module';
 import { LearnerProfileModule } from './learner-profile/learner-profile.module';
 import { EmployerProfileModule } from './employer-profile/employer-profile.module';
 import { TutorProfileModule } from './tutor-profile/tutor-profile.module';
+import { TutorAvailabilityModule } from './tutor-availability/tutor-availability.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { LearningMarketplaceModule } from './learning-marketplace/learning-marketplace.module';
 import { CommunicationModule } from './communication/communication.module';
@@ -79,6 +80,7 @@ import { VerificationModule } from './verification/verification.module';
     LearnerProfileModule,
     EmployerProfileModule,
     TutorProfileModule,
+    TutorAvailabilityModule,
     LearningMarketplaceModule,
     CommunicationModule,
     AdminModule,
