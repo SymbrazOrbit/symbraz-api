@@ -73,6 +73,18 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 - Tutor `teachingExperience`/`consultingExperience`/`availability`/`pricing` are full-replace `jsonb` on PATCH, not merged.
 - Learner `savedTutorIds`/`communityIds`/`completedCourseIds` and escrow's `relatedEntityType/Id` are un-FK'd placeholders until those modules exist.
 
+## Payments (test)
+
+- Deposits use Paystack test mode for every `CurrencyCode`. Stripe code remains in the repository but no currency routes to it.
+- Configure `PAYSTACK_SECRET_KEY=sk_test_xxx`, `PAYSTACK_PUBLIC_KEY=pk_test_xxx`, `PAYSTACK_BASE_URL=https://api.paystack.co`, and `PAYSTACK_CALLBACK_URL=http://localhost:3000/learner/wallet/deposit/callback`. In production, boot fails unless the secret key starts with `sk_`.
+- `POST /wallet/me/deposits/initiate` returns `{ transaction, authorizationUrl, accessCode, reference }`. Redirect the user to `authorizationUrl`.
+- `POST /wallet/webhooks/paystack` is the source of truth. It verifies `x-paystack-signature` over the raw body, is idempotent, and credits only when the paid amount and currency match the pending transaction.
+- `GET /wallet/me/deposits/verify?reference=paystack_...` is the callback fallback. It verifies ownership with the server-side Paystack API and is safe to call after the webhook.
+- Money is converted to and from minor units with `decimal.js`, never floating point.
+- For local webhook testing, expose the API with a tunnel such as ngrok and set the Paystack dashboard webhook URL (test mode) to `https://<tunnel>/wallet/webhooks/paystack`.
+- Paystack test card: `4084 0840 8408 4081`, any future expiry, CVV `408`, OTP `123456`.
+- Withdrawals still use the manual Finance Administrator confirmation path. Paystack Transfers requires recipient setup and is a separate ticket.
+
 ## Learning Marketplace (Service Listings + Booking + Escrow)
 
 - Listings are owned via `tutorProfileId`/`tutorUserId`, both resolved server-side from the JWT, never client-supplied.

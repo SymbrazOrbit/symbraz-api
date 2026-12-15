@@ -1,8 +1,18 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadGatewayException,
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import Decimal from 'decimal.js';
 import { WalletCoreProvider } from './providers/wallet-core.provider';
 import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
 import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
+import { PaystackClientProvider } from './providers/paystack-client.provider';
+import { InitiateDepositResponseDto } from './dtos/initiate-deposit-response.dto';
+import { PaystackPaymentDetails } from './interfaces/paystack.interface';
 import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { Wallet } from './entities/wallet.entity';
 import { WalletBalance } from './entities/wallet-balance.entity';
@@ -14,6 +24,9 @@ import { TransactionType } from './enums/transaction-type.enum';
 import { TransactionStatus } from './enums/transaction-status.enum';
 import { AuditLogProvider } from '../admin/providers/audit-log.provider';
 
+const MINOR_UNIT_FACTOR = new Decimal(100);
+const SYSTEM_ACTOR_USER_ID = 'system';
+
 @Injectable()
 export class WalletService {
   constructor(
@@ -22,6 +35,7 @@ export class WalletService {
     private readonly escrowProvider: EscrowProvider,
     private readonly gatewayWebhookProvider: GatewayWebhookProvider,
     private readonly auditLogProvider: AuditLogProvider,
+    private readonly paystackClientProvider: PaystackClientProvider,
   ) {}
 
   async getMyWallet(userId: string): Promise<Wallet> {
@@ -57,14 +71,76 @@ export class WalletService {
     currency: CurrencyCode,
     amount: string,
     description?: string,
-  ): Promise<WalletTransaction> {
+  ): Promise<InitiateDepositResponseDto> {
     const wallet = await this.coreProvider.getOrCreateForUser(userId);
-    return this.ledgerProvider.initiateDeposit(
+    const initiated = await this.ledgerProvider.initiateDeposit(
       wallet.id,
+      userId,
       currency,
       amount,
       description,
     );
+
+    return Object.assign(new InitiateDepositResponseDto(), {
+      transaction: initiated.transaction,
+      authorizationUrl: initiated.authorizationUrl,
+      accessCode: initiated.accessCode,
+      reference: initiated.reference,
+    });
+  }
+
+  async verifyDeposit(
+    userId: string,
+    reference: string,
+  ): Promise<WalletTransaction> {
+    const transaction = await this.ledgerProvider.findByGatewayReference(
+      reference,
+      TransactionType.DEPOSIT,
+    );
+
+    if (!transaction) {
+      throw new NotFoundException('Deposit transaction not found');
+    }
+
+    const wallet = await this.coreProvider.findById(transaction.walletId);
+
+    if (wallet.userId !== userId) {
+      throw new ForbiddenException('You do not own this transaction');
+    }
+
+    if (transaction.status !== TransactionStatus.PENDING) {
+      return transaction;
+    }
+
+    const verification =
+      await this.paystackClientProvider.verifyTransaction(reference);
+    const succeeded =
+      verification.status &&
+      verification.data?.status === 'success' &&
+      verification.data.reference === reference;
+    const payment: PaystackPaymentDetails | undefined = verification.data
+      ? {
+          amountMinorUnits: verification.data.amountMinorUnits,
+          currency: verification.data.currency,
+        }
+      : undefined;
+
+    try {
+      return await this.applyGatewayDeposit(
+        transaction,
+        reference,
+        succeeded,
+        payment,
+        userId,
+        GatewayProvider.PAYSTACK,
+      );
+    } catch (error) {
+      if (this.isAlreadyProcessedError(error)) {
+        return this.ledgerProvider.findById(transaction.id);
+      }
+
+      throw error;
+    }
   }
 
   async confirmDeposit(
@@ -206,21 +282,92 @@ export class WalletService {
       return { received: true };
     }
 
-    if (event.kind === 'deposit') {
-      await this.confirmDeposit(
-        transaction.id,
-        event.succeeded,
-        event.gatewayReference,
-      );
-    } else {
-      await this.confirmWithdrawal(
-        transaction.id,
-        event.succeeded,
-        event.gatewayReference,
-      );
+    try {
+      if (event.kind === 'deposit') {
+        await this.applyGatewayDeposit(
+          transaction,
+          event.gatewayReference,
+          event.succeeded,
+          event.payment,
+          SYSTEM_ACTOR_USER_ID,
+          gateway,
+        );
+      } else {
+        await this.confirmWithdrawal(
+          transaction.id,
+          event.succeeded,
+          event.gatewayReference,
+        );
+      }
+    } catch (error) {
+      if (!this.isAlreadyProcessedError(error)) {
+        throw error;
+      }
     }
 
     return { received: true };
+  }
+
+  private async applyGatewayDeposit(
+    transaction: WalletTransaction,
+    reference: string,
+    succeeded: boolean,
+    payment: PaystackPaymentDetails | undefined,
+    actorUserId: string,
+    gateway: GatewayProvider,
+  ): Promise<WalletTransaction> {
+    if (succeeded && gateway === GatewayProvider.PAYSTACK) {
+      if (!payment) {
+        throw new BadGatewayException(
+          'Payment gateway response is missing payment details',
+        );
+      }
+
+      const paidAmount = new Decimal(payment.amountMinorUnits).dividedBy(
+        MINOR_UNIT_FACTOR,
+      );
+      const expectedAmount = new Decimal(transaction.amount);
+
+      if (
+        !paidAmount.eq(expectedAmount) ||
+        payment.currency !== transaction.currency
+      ) {
+        await this.auditLogProvider.record({
+          actorUserId,
+          action: 'deposit_amount_mismatch',
+          targetType: 'wallet_transaction',
+          targetId: transaction.id,
+          before: {
+            status: transaction.status,
+            amount: transaction.amount,
+            currency: transaction.currency,
+            gatewayReference: transaction.gatewayReference,
+          },
+          after: {
+            status: TransactionStatus.FAILED,
+            expectedAmount: transaction.amount,
+            expectedCurrency: transaction.currency,
+            paidAmount: paidAmount.toFixed(2),
+            paidCurrency: payment.currency,
+            gatewayReference: reference,
+          },
+        });
+
+        return this.confirmDeposit(transaction.id, false, reference);
+      }
+    }
+
+    return this.confirmDeposit(transaction.id, succeeded, reference);
+  }
+
+  private isAlreadyProcessedError(error: unknown): boolean {
+    return (
+      error instanceof BadRequestException &&
+      [
+        'Deposit transaction is not pending',
+        'Withdrawal transaction is not pending',
+      ].includes(error.message)
+    );
   }
 
   async transfer(

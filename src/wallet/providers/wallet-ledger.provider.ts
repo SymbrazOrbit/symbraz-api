@@ -1,13 +1,22 @@
 import {
-  Injectable,
+  BadGatewayException,
   BadRequestException,
+  Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
+import Decimal from 'decimal.js';
 import { WalletCoreProvider } from './wallet-core.provider';
 import { GatewayRoutingProvider } from './gateway-routing.provider';
 import { GatewayWebhookProvider } from './gateway-webhook.provider';
+import { PaystackClientProvider } from './paystack-client.provider';
+import { UserService } from '../../user/user.service';
+import {
+  PaystackInitiateDepositResult,
+  PaystackInitializeResponse,
+} from '../interfaces/paystack.interface';
 import { WalletTransaction } from '../entities/wallet-transaction.entity';
 import { Wallet } from '../entities/wallet.entity';
 import { WalletStatus } from '../enums/wallet-status.enum';
@@ -17,50 +26,99 @@ import { PaymentMethod } from '../enums/payment-method.enum';
 import { CurrencyCode } from '../enums/currency-code.enum';
 import { MoneyUtil } from '../../common/utils/money.util';
 
+const MINOR_UNIT_FACTOR = new Decimal(100);
+
 @Injectable()
 export class WalletLedgerProvider {
   constructor(
     @InjectDataSource()
     private readonly dataSource: DataSource,
+    private readonly configService: ConfigService,
     private readonly coreProvider: WalletCoreProvider,
     private readonly gatewayRoutingProvider: GatewayRoutingProvider,
     private readonly gatewayWebhookProvider: GatewayWebhookProvider,
+    private readonly paystackClientProvider: PaystackClientProvider,
+    private readonly userService: UserService,
   ) {}
 
   async initiateDeposit(
     walletId: string,
+    userId: string,
     currency: CurrencyCode,
     amount: string,
     description?: string,
-  ): Promise<WalletTransaction> {
+  ): Promise<PaystackInitiateDepositResult> {
     this.gatewayRoutingProvider.assertSupported(currency);
 
     if (!MoneyUtil.isPositive(amount)) {
       throw new BadRequestException('Deposit amount must be positive');
     }
 
-    return this.dataSource.transaction(async (manager) => {
+    const user = await this.userService.getById(userId);
+    const transaction = await this.dataSource.transaction(async (manager) => {
       const wallet = await this.getActiveWallet(manager, walletId);
       const gatewayProvider = this.gatewayRoutingProvider.resolve(currency);
 
-      const transaction = manager.create(WalletTransaction, {
-        walletId: wallet.id,
-        type: TransactionType.DEPOSIT,
-        currency,
-        amount,
-        balanceAfter: '0.00', // set on confirmation, not initiation
-        status: TransactionStatus.PENDING,
-        paymentMethod: PaymentMethod.PAYMENT_GATEWAY,
-        gatewayProvider,
-        // Generated up front so the client can pass it to the gateway and
-        // the gateway webhook can map the event back to this transaction.
-        gatewayReference:
-          this.gatewayWebhookProvider.generateGatewayReference(gatewayProvider),
-        description,
-      });
-
-      return manager.save(transaction);
+      return manager.save(
+        manager.create(WalletTransaction, {
+          walletId: wallet.id,
+          type: TransactionType.DEPOSIT,
+          currency,
+          amount,
+          balanceAfter: '0.00',
+          status: TransactionStatus.PENDING,
+          paymentMethod: PaymentMethod.PAYMENT_GATEWAY,
+          gatewayProvider,
+          gatewayReference:
+            this.gatewayWebhookProvider.generateGatewayReference(
+              gatewayProvider,
+            ),
+          description,
+        }),
+      );
     });
+
+    const payload = {
+      email: user.email,
+      amount: new Decimal(amount).times(MINOR_UNIT_FACTOR).toFixed(0),
+      currency,
+      reference: transaction.gatewayReference,
+      callback_url:
+        this.configService.get<string>('paymentGateway.paystackCallbackUrl') ||
+        'http://localhost:3000/learner/wallet/deposit/callback',
+      metadata: { transactionId: transaction.id, userId },
+    };
+
+    let response: PaystackInitializeResponse;
+    try {
+      response =
+        await this.paystackClientProvider.initializeTransaction(payload);
+    } catch {
+      await this.markDepositAsFailedIfPending(
+        transaction.id,
+        transaction.gatewayReference,
+      );
+      throw new BadGatewayException('Payment gateway unavailable');
+    }
+
+    if (
+      !response.status ||
+      !response.data ||
+      response.data.reference !== transaction.gatewayReference
+    ) {
+      await this.markDepositAsFailedIfPending(
+        transaction.id,
+        transaction.gatewayReference,
+      );
+      throw new BadGatewayException('Payment gateway unavailable');
+    }
+
+    return {
+      transaction,
+      authorizationUrl: response.data.authorization_url,
+      accessCode: response.data.access_code,
+      reference: response.data.reference,
+    };
   }
 
   /**
@@ -77,6 +135,21 @@ export class WalletLedgerProvider {
     });
   }
 
+  async findById(id: string): Promise<WalletTransaction> {
+    const transaction = await this.dataSource.manager.findOne(
+      WalletTransaction,
+      {
+        where: { id },
+      },
+    );
+
+    if (!transaction) {
+      throw new NotFoundException('Wallet transaction not found');
+    }
+
+    return transaction;
+  }
+
   /**
    * Intended to be called from a verified gateway webhook handler once that
    * integration exists, NOT directly by a client. Exposed via a normal
@@ -90,6 +163,7 @@ export class WalletLedgerProvider {
     return this.dataSource.transaction(async (manager) => {
       const transaction = await manager.findOne(WalletTransaction, {
         where: { id: transactionId },
+        lock: { mode: 'pessimistic_write' },
       });
 
       if (!transaction) {
@@ -185,6 +259,7 @@ export class WalletLedgerProvider {
     return this.dataSource.transaction(async (manager) => {
       const transaction = await manager.findOne(WalletTransaction, {
         where: { id: transactionId },
+        lock: { mode: 'pessimistic_write' },
       });
 
       if (!transaction) {
@@ -297,6 +372,17 @@ export class WalletLedgerProvider {
 
       return { outgoing, incoming };
     });
+  }
+
+  private async markDepositAsFailedIfPending(
+    transactionId: string,
+    gatewayReference: string,
+  ): Promise<void> {
+    await this.dataSource.manager.update(
+      WalletTransaction,
+      { id: transactionId, status: TransactionStatus.PENDING },
+      { status: TransactionStatus.FAILED, gatewayReference },
+    );
   }
 
   private async getActiveWallet(

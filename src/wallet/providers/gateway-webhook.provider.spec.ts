@@ -39,7 +39,11 @@ describe('GatewayWebhookProvider', () => {
     const body = Buffer.from(
       JSON.stringify({
         event: 'charge.success',
-        data: { reference: 'paystack_abc123' },
+        data: {
+          reference: 'paystack_abc123',
+          amount: 500000,
+          currency: 'NGN',
+        },
       }),
     );
 
@@ -58,6 +62,7 @@ describe('GatewayWebhookProvider', () => {
         kind: 'deposit',
         succeeded: true,
         gatewayReference: 'paystack_abc123',
+        payment: { amountMinorUnits: '500000', currency: 'NGN' },
       });
     });
 
@@ -211,6 +216,22 @@ describe('GatewayWebhookProvider', () => {
     it('rejects a signed event that is missing a reference', () => {
       const raw = Buffer.from(
         JSON.stringify({ event: 'charge.success', data: {} }),
+      );
+      const signature = createHmac('sha512', PAYSTACK_SECRET)
+        .update(raw)
+        .digest('hex');
+
+      expect(() =>
+        provider.verifyAndParse(GatewayProvider.PAYSTACK, signature, raw),
+      ).toThrow(BadRequestException);
+    });
+
+    it('rejects a successful charge without payment details', () => {
+      const raw = Buffer.from(
+        JSON.stringify({
+          event: 'charge.success',
+          data: { reference: 'paystack_abc123' },
+        }),
       );
       const signature = createHmac('sha512', PAYSTACK_SECRET)
         .update(raw)

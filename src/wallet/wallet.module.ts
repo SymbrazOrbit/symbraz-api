@@ -12,6 +12,7 @@ import { WalletLedgerProvider } from './providers/wallet-ledger.provider';
 import { EscrowProvider } from './providers/escrow.provider';
 import { GatewayRoutingProvider } from './providers/gateway-routing.provider';
 import { GatewayWebhookProvider } from './providers/gateway-webhook.provider';
+import { PaystackClientProvider } from './providers/paystack-client.provider';
 import { UserModule } from '../user/user.module';
 import { TutorProfileModule } from '../tutor-profile/tutor-profile.module';
 import { AdminModule } from '../admin/admin.module';
@@ -41,6 +42,7 @@ import { ManualPaymentConfirmationGuard } from './guards/manual-payment-confirma
     EscrowProvider,
     GatewayRoutingProvider,
     GatewayWebhookProvider,
+    PaystackClientProvider,
     RequireVerifiedGuard,
     ManualPaymentConfirmationGuard,
   ],
