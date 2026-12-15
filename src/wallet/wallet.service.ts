@@ -27,6 +27,7 @@ import { AuditLogProvider } from '../admin/providers/audit-log.provider';
 
 const MINOR_UNIT_FACTOR = new Decimal(100);
 const SYSTEM_ACTOR_USER_ID = 'system';
+const TERMINAL_FAILURE_STATUSES = ['failed', 'reversed'];
 
 @Injectable()
 export class WalletService {
@@ -115,16 +116,28 @@ export class WalletService {
 
     const verification =
       await this.paystackClientProvider.verifyTransaction(reference);
-    const succeeded =
-      verification.status &&
-      verification.data?.status === 'success' &&
-      verification.data.reference === reference;
-    const payment: PaystackPaymentDetails | undefined = verification.data
-      ? {
-          amountMinorUnits: verification.data.amountMinorUnits,
-          currency: verification.data.currency,
-        }
-      : undefined;
+
+    if (!verification.status || !verification.data) {
+      throw new BadGatewayException('Unable to verify payment with gateway');
+    }
+
+    if (verification.data.reference !== reference) {
+      throw new BadGatewayException('Gateway reference mismatch');
+    }
+
+    const gatewayStatus = verification.data.status;
+    const succeeded = gatewayStatus === 'success';
+
+    if (!succeeded && !TERMINAL_FAILURE_STATUSES.includes(gatewayStatus)) {
+      // abandoned / ongoing / pending / processing / queued:
+      // the customer may still complete payment, so keep it pending.
+      return transaction;
+    }
+
+    const payment: PaystackPaymentDetails = {
+      amountMinorUnits: verification.data.amountMinorUnits,
+      currency: verification.data.currency,
+    };
 
     try {
       return await this.applyGatewayDeposit(
