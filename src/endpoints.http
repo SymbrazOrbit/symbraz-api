@@ -367,46 +367,60 @@ Authorization: Bearer {{register.response.body.accessToken}}
 @accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
 
 POST http://localhost:3001/wallet/me/deposits/initiate
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
 Content-Type: application/json
 {
   "currency": "NGN",
-  "amount": "5000.00",
+  "amount": "80000.00",
   "description": "Paystack test deposit"
 }
 
 # > {% client.global.set("paystackReference", response.body.data.reference); %}
 
 ### Verify deposit after returning from Paystack
-GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_d9081c79-df30-495e-bdc3-58b812e11d5c
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
+GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_5056ef4b-1bb6-40db-a056-42d6b3891a1f
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
 
-### Signed webhook test
-POST http://localhost:3001/wallet/webhooks/paystack
-Content-Type: application/json
-x-paystack-signature: {{paystackSignature}}
 
-{
-  "event": "charge.success",
-  "data": {
-    "reference": "paystack_8179fb38-5d31-403e-9d8b-d19c09c65e18",
-    "amount": 500000,
-    "currency": "NGN"
-  }
-}
+# ### Signed webhook test (this is the step that actually credits the balance)
+# use terminal to complete it as .http file has no way to confirm it.
+# export PAYSTACK_SECRET_KEY='sk_test_xxxxx'
+# REF='paystack_<new-reference>'
+
+# BODY=$(printf '{"event":"charge.success","data":{"reference":"%s","amount":8000000,"currency":"NGN","status":"success"}}' "$REF")
+# SIG=$(printf '%s' "$BODY" | openssl dgst -sha512 -hmac "$PAYSTACK_SECRET_KEY" | awk '{print $NF}')
+
+# echo "key length: ${#PAYSTACK_SECRET_KEY}"
+# echo "body: $BODY"
+# echo "sig:  $SIG"
+
+# curl -i -X POST http://localhost:3001/wallet/webhooks/paystack \
+#   -H "Content-Type: application/json" \
+#   -H "x-paystack-signature: $SIG" \
+#   --data-binary "$BODY"
+
+// verify it worked:
+GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_b9b14862-d037-417d-9a49-da0a569f02e3
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
+
+GET http://localhost:3001/wallet/me/balances
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
+
 
 ### 2. Confirm it (this is the step that actually credits the balance)
 
 ### Manually confirm a deposit (requires FINANCE_ADMIN and ALLOW_MANUAL_PAYMENT_CONFIRMATION=true)
 # @name confirmDepositManual
-POST http://localhost:3001/wallet/deposits/{{transactionId}}/confirm
-Authorization: Bearer {{financeAdminToken}}
-Content-Type: application/json
+# POST http://localhost:3001/wallet/deposits/{{transactionId}}/confirm
+# Authorization: Bearer {{financeAdminToken}}
+# POST http://localhost:3001/wallet/deposits/b129b6a6-312f-44f8-80d8-a82f6a7a5bfc/confirm
+# Authorization: Bearer {{financeAdminToken}}
+# Content-Type: application/json
 
-{
-  "succeeded": true,
-  "gatewayReference": "manual-review-ref"
-}
+# {
+#   "succeeded": true,
+#   "gatewayReference": "manual-review-ref"
+# }
 
 
 ########################################
