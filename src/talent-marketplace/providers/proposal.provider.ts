@@ -22,7 +22,8 @@ export class ProposalProvider {
     dto: CreateProposalDto,
   ): Promise<Proposal> {
     const proposal = this.repo.create({ opportunityId, expertUserId, ...dto });
-    return this.repo.save(proposal);
+    const saved = await this.repo.save(proposal);
+    return this.findById(saved.id);
   }
 
   async findById(
@@ -34,6 +35,12 @@ export class ProposalProvider {
     const options: FindOneOptions<Proposal> = { where: { id } };
     if (manager && lockForUpdate) {
       options.lock = { mode: 'pessimistic_write' };
+    } else {
+      options.relations = [
+        'expertUser',
+        'opportunity',
+        'opportunity.employerUser',
+      ];
     }
     const proposal = await repository.findOne(options);
     if (!proposal) throw new NotFoundException('Proposal not found');
@@ -76,10 +83,16 @@ export class ProposalProvider {
   }
 
   async listByOpportunity(opportunityId: string): Promise<Proposal[]> {
-    return this.repo.find({ where: { opportunityId } });
+    return this.repo.find({
+      where: { opportunityId },
+      relations: ['expertUser', 'opportunity', 'opportunity.employerUser'],
+    });
   }
 
   async listByExpert(expertUserId: string): Promise<Proposal[]> {
-    return this.repo.find({ where: { expertUserId } });
+    return this.repo.find({
+      where: { expertUserId },
+      relations: ['expertUser', 'opportunity', 'opportunity.employerUser'],
+    });
   }
 }

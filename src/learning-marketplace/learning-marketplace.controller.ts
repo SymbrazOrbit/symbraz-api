@@ -15,7 +15,6 @@ import {
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
@@ -34,14 +33,18 @@ import { CreateBookingDto } from './dtos/create-booking.dto';
 import { CancelBookingDto } from './dtos/cancel-booking.dto';
 import { DisputeBookingDto } from './dtos/dispute-booking.dto';
 import { SearchServiceListingsQueryDto } from './dtos/search-service-listings-query.dto';
-import { ServiceListingSearchResponseDto } from './dtos/service-listing-search-result.dto';
+import { ServiceListingSearchItemDto } from './dtos/service-listing-search-result.dto';
 import { AvailabilityQueryDto } from './dtos/availability-query.dto';
 import { AvailabilityResponseDto } from './dtos/availability-slot-response.dto';
 import { ServiceListing } from './entities/service-listing.entity';
-import { Booking } from './entities/booking.entity';
+import { BookingDisplayResponseDto } from './dtos/booking-display-response.dto';
 import { Dispute } from '../admin/entities/dispute.entity';
 import { ErrorResponseDto } from '../common/dtos/error-response.dto';
-import { ApiStandardResponse } from '../common/decorators/api-standard-response.decorator';
+import {
+  ApiPaginatedResponse,
+  ApiStandardArrayResponse,
+  ApiStandardResponse,
+} from '../common/decorators/api-standard-response.decorator';
 
 @ApiTags('Learning Marketplace')
 @ApiBearerAuth('access-token')
@@ -53,7 +56,7 @@ export class LearningMarketplaceController {
   @ApiOperation({
     summary: "Create a service listing under the caller's tutor profile",
   })
-  @ApiOkResponse({ type: ServiceListing })
+  @ApiStandardResponse(ServiceListing, 201)
   createListing(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateServiceListingDto,
@@ -63,7 +66,7 @@ export class LearningMarketplaceController {
 
   @Patch('service-listings/:id')
   @ApiOperation({ summary: 'Update a service listing (owner only)' })
-  @ApiOkResponse({ type: ServiceListing })
+  @ApiStandardResponse(ServiceListing)
   updateListing(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -74,7 +77,7 @@ export class LearningMarketplaceController {
 
   @Patch('service-listings/:id/publish')
   @ApiOperation({ summary: 'Publish a listing, making it bookable' })
-  @ApiOkResponse({ type: ServiceListing })
+  @ApiStandardResponse(ServiceListing)
   publishListing(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -86,7 +89,7 @@ export class LearningMarketplaceController {
   @ApiOperation({
     summary: 'Archive a listing, removing it from search/booking',
   })
-  @ApiOkResponse({ type: ServiceListing })
+  @ApiStandardResponse(ServiceListing)
   archiveListing(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -98,7 +101,7 @@ export class LearningMarketplaceController {
   @ApiOperation({
     summary: "List the caller's own service listings, any status",
   })
-  @ApiOkResponse({ type: ServiceListing, isArray: true })
+  @ApiStandardArrayResponse(ServiceListing)
   listMyListings(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyListings(user.id);
   }
@@ -106,7 +109,7 @@ export class LearningMarketplaceController {
   @Public()
   @Get('service-listings/:id')
   @ApiOperation({ summary: 'Get a service listing by id' })
-  @ApiOkResponse({ type: ServiceListing })
+  @ApiStandardResponse(ServiceListing)
   getListing(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.getListing(id);
   }
@@ -122,7 +125,7 @@ export class LearningMarketplaceController {
       'headline, years of experience) so the frontend does not need a second ' +
       'call per card.',
   })
-  @ApiOkResponse({ type: ServiceListingSearchResponseDto })
+  @ApiPaginatedResponse(ServiceListingSearchItemDto)
   search(@Query() query: SearchServiceListingsQueryDto) {
     return this.service.searchListings(query);
   }
@@ -135,7 +138,7 @@ export class LearningMarketplaceController {
       "Derived from the tutor's weekly availability schedule minus their " +
       'existing active bookings that day. Slot length defaults to 60 minutes.',
   })
-  @ApiOkResponse({ type: AvailabilityResponseDto })
+  @ApiStandardResponse(AvailabilityResponseDto)
   getAvailability(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: AvailabilityQueryDto,
@@ -160,7 +163,7 @@ export class LearningMarketplaceController {
     description:
       'Email and phone verification and the LEARNER role are required to perform this action',
   })
-  @ApiOkResponse({ type: Booking })
+  @ApiStandardResponse(BookingDisplayResponseDto, 201)
   createBooking(
     @CurrentUser() user: ICurrentUser,
     @Body() dto: CreateBookingDto,
@@ -170,7 +173,7 @@ export class LearningMarketplaceController {
 
   @Patch('bookings/:id/accept')
   @ApiOperation({ summary: 'Tutor accepts a pending booking' })
-  @ApiOkResponse({ type: Booking })
+  @ApiStandardResponse(BookingDisplayResponseDto)
   acceptBooking(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -183,7 +186,7 @@ export class LearningMarketplaceController {
     summary:
       'Tutor declines a pending booking, escrow is refunded to the learner',
   })
-  @ApiOkResponse({ type: Booking })
+  @ApiStandardResponse(BookingDisplayResponseDto)
   declineBooking(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -198,7 +201,7 @@ export class LearningMarketplaceController {
     description:
       'Cancellation policy fees (late-cancel / no-show) are not applied yet, refund is always full.',
   })
-  @ApiOkResponse({ type: Booking })
+  @ApiStandardResponse(BookingDisplayResponseDto)
   cancelBooking(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -213,7 +216,7 @@ export class LearningMarketplaceController {
     description:
       'Both the learner and the tutor must confirm completion; escrow is released only once both sides have confirmed. A party that already confirmed cannot confirm again.',
   })
-  @ApiOkResponse({ type: Booking })
+  @ApiStandardResponse(BookingDisplayResponseDto)
   completeBooking(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -260,14 +263,14 @@ export class LearningMarketplaceController {
   @ApiOperation({
     summary: 'List all bookings the caller is party to, as learner or tutor',
   })
-  @ApiOkResponse({ type: Booking, isArray: true })
+  @ApiStandardArrayResponse(BookingDisplayResponseDto)
   listMyBookings(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyBookings(user.id);
   }
 
   @Get('bookings/:id')
   @ApiOperation({ summary: 'Get a booking by id' })
-  @ApiOkResponse({ type: Booking })
+  @ApiStandardResponse(BookingDisplayResponseDto)
   getBooking(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.getBooking(id);
   }

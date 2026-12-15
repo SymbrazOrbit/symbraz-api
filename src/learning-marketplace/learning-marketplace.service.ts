@@ -120,7 +120,7 @@ export class LearningMarketplaceService {
   async createBooking(
     learnerUserId: string,
     dto: CreateBookingDto,
-  ): Promise<Booking> {
+  ): Promise<BookingDisplayResponseDto> {
     const listing = await this.listingProvider.findPublishedById(
       dto.serviceListingId,
     );
@@ -154,18 +154,26 @@ export class LearningMarketplaceService {
       [learnerUserId, listing.tutorUserId],
     );
 
-    return this.bookingProvider.attachEscrowHold(booking.id, escrowHold.id);
+    const displayBooking = await this.bookingProvider.attachEscrowHold(
+      booking.id,
+      escrowHold.id,
+    );
+    return toBookingDisplayResponse(displayBooking);
   }
 
-  async acceptBooking(id: string, tutorUserId: string): Promise<Booking> {
-    return this.bookingProvider.accept(id, tutorUserId);
+  async acceptBooking(
+    id: string,
+    tutorUserId: string,
+  ): Promise<BookingDisplayResponseDto> {
+    const booking = await this.bookingProvider.accept(id, tutorUserId);
+    return toBookingDisplayResponse(booking);
   }
 
   async declineBooking(
     id: string,
     tutorUserId: string,
     reason?: string,
-  ): Promise<Booking> {
+  ): Promise<BookingDisplayResponseDto> {
     const booking = await this.bookingProvider.decline(id, tutorUserId, reason);
 
     if (booking.escrowHoldId) {
@@ -175,14 +183,14 @@ export class LearningMarketplaceService {
       );
     }
 
-    return booking;
+    return toBookingDisplayResponse(booking);
   }
 
   async cancelBooking(
     id: string,
     userId: string,
     reason?: string,
-  ): Promise<Booking> {
+  ): Promise<BookingDisplayResponseDto> {
     const booking = await this.bookingProvider.cancel(id, userId, reason);
 
     if (booking.escrowHoldId) {
@@ -192,19 +200,22 @@ export class LearningMarketplaceService {
       );
     }
 
-    return booking;
+    return toBookingDisplayResponse(booking);
   }
 
   /**
    * Two-party confirmation (see BookingLifecycleProvider.complete). The
    * booking only becomes COMPLETED after BOTH the learner and the tutor have
-   * confirmed, and escrow is released only at that point — never by a single
+   * confirmed, and escrow is released only at that point - never by a single
    * unilateral call.
    */
-  async completeBooking(id: string, userId: string): Promise<Booking> {
+  async completeBooking(
+    id: string,
+    userId: string,
+  ): Promise<BookingDisplayResponseDto> {
     const booking = await this.bookingProvider.complete(id, userId);
     await this.releaseEscrowIfCompleted(booking);
-    return booking;
+    return toBookingDisplayResponse(booking);
   }
 
   private async releaseEscrowIfCompleted(booking: Booking): Promise<void> {

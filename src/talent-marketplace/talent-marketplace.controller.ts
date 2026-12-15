@@ -13,12 +13,14 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiOkResponse,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { ApiStandardResponse } from '../common/decorators/api-standard-response.decorator';
+import {
+  ApiStandardArrayResponse,
+  ApiStandardResponse,
+} from '../common/decorators/api-standard-response.decorator';
 import { TalentMarketplaceService } from './talent-marketplace.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { type ICurrentUser } from '../common/interfaces/current-user.interface';
@@ -28,10 +30,10 @@ import { UpdateOpportunityDto } from './dtos/update-opportunity.dto';
 import { CreateProposalDto } from './dtos/create-proposal.dto';
 import { AcceptProposalDto } from './dtos/accept-proposal.dto';
 import { SubmitMilestoneDto } from './dtos/submit-milestone.dto';
-import { Opportunity } from './entities/opportunity.entity';
-import { Proposal } from './entities/proposal.entity';
-import { Contract } from './entities/contract.entity';
-import { Milestone } from './entities/milestone.entity';
+import { OpportunityResponseDto } from './dtos/opportunity-response.dto';
+import { ProposalResponseDto } from './dtos/proposal-response.dto';
+import { ContractResponseDto } from './dtos/contract-response.dto';
+import { MilestoneResponseDto } from './dtos/milestone-response.dto';
 import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 
 @ApiTags('Talent Marketplace')
@@ -42,12 +44,13 @@ export class TalentMarketplaceController {
 
   @Post('opportunities')
   @ApiOperation({ summary: 'Create an opportunity' })
-  @ApiOkResponse({ type: Opportunity })
+  @ApiStandardResponse(OpportunityResponseDto, 201)
   create(@CurrentUser() user: ICurrentUser, @Body() dto: CreateOpportunityDto) {
     return this.service.createOpportunity(user.id, dto);
   }
 
   @Patch('opportunities/:id')
+  @ApiStandardResponse(OpportunityResponseDto)
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -57,6 +60,7 @@ export class TalentMarketplaceController {
   }
 
   @Patch('opportunities/:id/publish')
+  @ApiStandardResponse(OpportunityResponseDto)
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -65,6 +69,7 @@ export class TalentMarketplaceController {
   }
 
   @Patch('opportunities/:id/close')
+  @ApiStandardResponse(OpportunityResponseDto)
   close(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -73,18 +78,20 @@ export class TalentMarketplaceController {
   }
 
   @Get('opportunities/me')
+  @ApiStandardArrayResponse(OpportunityResponseDto)
   listMine(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyOpportunities(user.id);
   }
 
   @Get('opportunities/:id')
+  @ApiStandardResponse(OpportunityResponseDto)
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.getOpportunity(id);
   }
 
   @Get('opportunities')
   @ApiOperation({ summary: 'Search open opportunities' })
-  @ApiOkResponse({ type: Opportunity, isArray: true })
+  @ApiStandardArrayResponse(OpportunityResponseDto)
   search(
     @Query('skill') skill?: string,
     @Query('industry') industry?: string,
@@ -96,7 +103,7 @@ export class TalentMarketplaceController {
   @UseGuards(RequireVerifiedGuard)
   @Post('opportunities/:id/proposals')
   @ApiOperation({ summary: 'Submit a proposal to an opportunity' })
-  @ApiOkResponse({ type: Proposal })
+  @ApiStandardResponse(ProposalResponseDto, 201)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -115,7 +122,7 @@ export class TalentMarketplaceController {
   @ApiOperation({
     summary: 'List proposals for an opportunity (employer view)',
   })
-  @ApiOkResponse({ type: Proposal, isArray: true })
+  @ApiStandardArrayResponse(ProposalResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -129,13 +136,15 @@ export class TalentMarketplaceController {
   }
 
   @Get('proposals/me')
+  @ApiOperation({ summary: "List the caller's proposals" })
+  @ApiStandardArrayResponse(ProposalResponseDto)
   listMyProposals(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyProposals(user.id);
   }
 
   @Patch('proposals/:id/shortlist')
   @ApiOperation({ summary: 'Shortlist a proposal (opportunity owner)' })
-  @ApiOkResponse({ type: Proposal })
+  @ApiStandardResponse(ProposalResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -150,7 +159,7 @@ export class TalentMarketplaceController {
 
   @Patch('proposals/:id/reject')
   @ApiOperation({ summary: 'Reject a proposal (opportunity owner)' })
-  @ApiOkResponse({ type: Proposal })
+  @ApiStandardResponse(ProposalResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -167,7 +176,7 @@ export class TalentMarketplaceController {
   @ApiOperation({
     summary: 'Request a revision on a proposal (opportunity owner)',
   })
-  @ApiOkResponse({ type: Proposal })
+  @ApiStandardResponse(ProposalResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -181,6 +190,8 @@ export class TalentMarketplaceController {
   }
 
   @Patch('proposals/:id/withdraw')
+  @ApiOperation({ summary: 'Withdraw a proposal' })
+  @ApiStandardResponse(ProposalResponseDto)
   withdraw(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,
@@ -198,7 +209,7 @@ export class TalentMarketplaceController {
       'creates the contract and milestones, funds escrow for every milestone, fills the opportunity when enough experts ' +
       'have been accepted, and creates the contract workspace. The response includes the contract with its milestones.',
   })
-  @ApiStandardResponse(Contract, 201)
+  @ApiStandardResponse(ContractResponseDto, 201)
   @ApiResponse({
     status: 400,
     type: ErrorResponseDto,
@@ -220,24 +231,29 @@ export class TalentMarketplaceController {
   }
 
   @Get('contracts/me')
+  @ApiOperation({ summary: "List the caller's contracts" })
+  @ApiStandardArrayResponse(ContractResponseDto)
   listMyContracts(@CurrentUser() user: ICurrentUser) {
     return this.service.listMyContracts(user.id);
   }
 
   @Get('contracts/:id')
+  @ApiOperation({ summary: 'Get a contract by id' })
+  @ApiStandardResponse(ContractResponseDto)
   getContract(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.getContract(id);
   }
 
   @Get('contracts/:id/milestones')
-  @ApiOkResponse({ type: Milestone, isArray: true })
+  @ApiOperation({ summary: 'List milestones for a contract' })
+  @ApiStandardArrayResponse(MilestoneResponseDto)
   listMilestones(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.listMilestones(id);
   }
 
   @Patch('milestones/:id/submit')
   @ApiOperation({ summary: 'Expert submits deliverables for a milestone' })
-  @ApiOkResponse({ type: Milestone })
+  @ApiStandardResponse(MilestoneResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -256,7 +272,7 @@ export class TalentMarketplaceController {
     summary:
       'Employer approves a milestone, releasing its escrow to the expert',
   })
-  @ApiOkResponse({ type: Milestone })
+  @ApiStandardResponse(MilestoneResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,
@@ -271,7 +287,7 @@ export class TalentMarketplaceController {
 
   @Patch('milestones/:id/dispute')
   @ApiOperation({ summary: 'Employer or expert disputes a milestone' })
-  @ApiOkResponse({ type: Milestone })
+  @ApiStandardResponse(MilestoneResponseDto)
   @ApiResponse({
     status: 403,
     type: ErrorResponseDto,

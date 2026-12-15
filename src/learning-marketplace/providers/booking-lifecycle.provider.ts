@@ -25,7 +25,7 @@ export class BookingLifecycleProvider {
     bookingId: string,
     escrowHoldId: string,
   ): Promise<Booking> {
-    const booking = await this.findById(bookingId);
+    const booking = await this.findByIdWithRelations(bookingId);
     booking.escrowHoldId = escrowHoldId;
     return this.bookingRepository.save(booking);
   }
@@ -113,7 +113,7 @@ export class BookingLifecycleProvider {
   }
 
   async cancel(id: string, userId: string, reason?: string): Promise<Booking> {
-    const booking = await this.findById(id);
+    const booking = await this.findByIdWithRelations(id);
 
     if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
       throw new ForbiddenException('You are not party to this booking');
@@ -143,7 +143,7 @@ export class BookingLifecycleProvider {
    * funds. A party that already confirmed cannot confirm again.
    */
   async complete(id: string, userId: string): Promise<Booking> {
-    const booking = await this.findById(id);
+    const booking = await this.findByIdWithRelations(id);
 
     if (booking.learnerUserId !== userId && booking.tutorUserId !== userId) {
       throw new ForbiddenException('You are not party to this booking');
@@ -268,7 +268,7 @@ export class BookingLifecycleProvider {
     requiredParty: 'tutor' | 'learner',
     allowedStatuses: BookingStatus[],
   ): Promise<Booking> {
-    const booking = await this.findById(id);
+    const booking = await this.findByIdWithRelations(id);
 
     const partyId =
       requiredParty === 'tutor' ? booking.tutorUserId : booking.learnerUserId;

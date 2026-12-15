@@ -27,7 +27,8 @@ export class OpportunityProvider {
       status: OpportunityStatus.DRAFT,
     });
 
-    return this.repo.save(opp);
+    const saved = await this.repo.save(opp);
+    return this.findById(saved.id);
   }
 
   async findById(
@@ -39,6 +40,8 @@ export class OpportunityProvider {
     const options: FindOneOptions<Opportunity> = { where: { id } };
     if (manager && lockForUpdate) {
       options.lock = { mode: 'pessimistic_write' };
+    } else {
+      options.relations = ['employerUser'];
     }
     const opp = await repository.findOne(options);
     if (!opp) throw new NotFoundException('Opportunity not found');
@@ -84,7 +87,10 @@ export class OpportunityProvider {
   }
 
   async listByEmployer(employerUserId: string): Promise<Opportunity[]> {
-    return this.repo.find({ where: { employerUserId } });
+    return this.repo.find({
+      where: { employerUserId },
+      relations: ['employerUser'],
+    });
   }
 
   async search(filters: {
@@ -94,6 +100,7 @@ export class OpportunityProvider {
   }): Promise<Opportunity[]> {
     const query = this.repo
       .createQueryBuilder('o')
+      .leftJoinAndSelect('o.employerUser', 'employerUser')
       .where('o.status = :status', { status: OpportunityStatus.OPEN });
 
     if (filters.skill)
