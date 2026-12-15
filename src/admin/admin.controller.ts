@@ -31,6 +31,7 @@ import { Dispute } from './entities/dispute.entity';
 import { ErrorResponseDto } from '../common/dtos/error-response.dto';
 import { ApiStandardResponse } from '../common/decorators/api-standard-response.decorator';
 import { ApiStandardArrayResponse } from '../common/decorators/api-standard-response.decorator';
+import { AdminUserResponseDto } from '../user/dtos/admin-user-response.dto';
 
 @ApiTags('Admin')
 @ApiBearerAuth('access-token')
@@ -65,6 +66,8 @@ export class AdminController {
     AdminRole.OPERATIONS_ADMIN,
   )
   @Get('users/:id')
+  @ApiOperation({ summary: 'Get a user by id (admin view)' })
+  @ApiStandardResponse(AdminUserResponseDto)
   getUser(@Param('id', ParseUUIDPipe) id: string) {
     return this.service.getUser(id);
   }
@@ -72,6 +75,8 @@ export class AdminController {
   @UseGuards(PlatformRoleGuard)
   @RequireAdminRole(AdminRole.OPERATIONS_ADMIN, AdminRole.SECURITY_ADMIN)
   @Patch('users/:id/suspend')
+  @ApiOperation({ summary: 'Suspend a user' })
+  @ApiStandardResponse(AdminUserResponseDto)
   suspend(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SuspendUserDto,
@@ -83,6 +88,8 @@ export class AdminController {
   @UseGuards(PlatformRoleGuard)
   @RequireAdminRole(AdminRole.OPERATIONS_ADMIN)
   @Patch('users/:id/reactivate')
+  @ApiOperation({ summary: 'Reactivate a suspended user' })
+  @ApiStandardResponse(AdminUserResponseDto)
   reactivate(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: ICurrentUser,

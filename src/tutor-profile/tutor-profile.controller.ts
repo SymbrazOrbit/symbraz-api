@@ -45,6 +45,7 @@ import { RequireAdminRole } from '../admin/decorators/require-admin-role.decorat
 import { AdminRole } from '../admin/enums/admin-role.enum';
 import { TutorProfileCreationResponseDto } from './dtos/tutor-profile-creation-response.dto';
 import { Public } from '../common/decorators/public.decorator';
+import { TutorProfilePublicResponseDto } from './dtos/tutor-profile-public-response.dto';
 
 @ApiTags('Tutor Profile')
 @ApiBearerAuth('access-token')
@@ -82,7 +83,7 @@ export class TutorProfileController {
     summary:
       'Get a tutor profile by id, with education/certs/work/portfolio included',
   })
-  @ApiStandardResponse(TutorProfile)
+  @ApiStandardResponse(TutorProfilePublicResponseDto)
   getFullProfileById(@Param('id', ParseUUIDPipe) id: string) {
     return this.tutorProfileService.getPublicProfileById(id);
   }

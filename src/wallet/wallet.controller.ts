@@ -28,6 +28,7 @@ import { ConfirmDepositDto } from './dtos/confirm-deposit.dto';
 import { RequestWithdrawalDto } from './dtos/request-withdrawal.dto';
 import { ConfirmWithdrawalDto } from './dtos/confirm-withdrawal.dto';
 import { TransferFundsDto } from './dtos/transfer-funds.dto';
+import { TransferResultDto } from './dtos/transfer-result.dto';
 import { DisputeEscrowDto } from './dtos/dispute-escrow.dto';
 import { WalletTransaction } from './entities/wallet-transaction.entity';
 import { Wallet } from './entities/wallet.entity';
@@ -66,7 +67,7 @@ export class WalletController {
   @ApiOperation({
     summary: "List the current user's transaction history, filterable",
   })
-  @ApiStandardArrayResponse(WalletTransaction, 201)
+  @ApiStandardArrayResponse(WalletTransaction)
   getMyTransactions(
     @CurrentUser() user: ICurrentUser,
     @Query('currency') currency?: CurrencyCode,
@@ -148,7 +149,10 @@ export class WalletController {
       'TESTING-ONLY path for Finance Administrators to confirm a deposit that was NOT settled through a verified gateway webhook. Production deposits are confirmed by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Disabled unless ALLOW_MANUAL_PAYMENT_CONFIRMATION is true. Any non-FINANCE_ADMIN caller gets a 403.',
   })
   @ApiResponse({ status: 403, description: 'Requires the finance_admin role' })
-  @ApiResponse({ status: 404, description: 'Manual payment confirmation is disabled' })
+  @ApiResponse({
+    status: 404,
+    description: 'Manual payment confirmation is disabled',
+  })
   @ApiStandardResponse(WalletTransaction, 201)
   confirmDeposit(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
@@ -198,7 +202,10 @@ export class WalletController {
       'TESTING-ONLY path for Finance Administrators to confirm a withdrawal payout that was NOT settled through a verified gateway webhook. Production payouts are settled by POST /wallet/webhooks/paystack or /wallet/webhooks/stripe after signature verification. Disabled unless ALLOW_MANUAL_PAYMENT_CONFIRMATION is true. Any non-FINANCE_ADMIN caller gets a 403.',
   })
   @ApiResponse({ status: 403, description: 'Requires the finance_admin role' })
-  @ApiResponse({ status: 404, description: 'Manual payment confirmation is disabled' })
+  @ApiResponse({
+    status: 404,
+    description: 'Manual payment confirmation is disabled',
+  })
   @ApiStandardResponse(WalletTransaction, 201)
   confirmWithdrawal(
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
@@ -223,7 +230,7 @@ export class WalletController {
     description:
       'Email and phone verification are required to perform this action',
   })
-  // @ApiStandardResponse(TransferResultDto, 201)
+  @ApiStandardResponse(TransferResultDto, 201)
   transfer(@CurrentUser() user: ICurrentUser, @Body() dto: TransferFundsDto) {
     return this.walletService.transfer(
       user.id,

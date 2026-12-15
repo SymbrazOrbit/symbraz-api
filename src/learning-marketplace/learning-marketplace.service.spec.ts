@@ -105,6 +105,23 @@ describe('LearningMarketplaceService', () => {
       id: 'booking-1',
       status: BookingStatus.CONFIRMED,
       escrowHoldId: 'escrow-1',
+      serviceListing: {
+        id: 'listing-1',
+        title: 'Math tutoring',
+        category: 'Tutoring',
+        deliveryMode: 'ONLINE',
+        tutorProfileId: 'tutor-profile-1',
+      },
+      learnerUser: {
+        id: 'learner-1',
+        displayName: 'Learner One',
+        photoUrl: null,
+      },
+      tutorUser: {
+        id: 'tutor-1',
+        displayName: 'Tutor One',
+        photoUrl: 'https://example.com/tutor.png',
+      },
     });
 
     await service.completeBooking('booking-1', 'learner-1');
@@ -117,6 +134,23 @@ describe('LearningMarketplaceService', () => {
       id: 'booking-1',
       status: BookingStatus.COMPLETED,
       escrowHoldId: 'escrow-1',
+      serviceListing: {
+        id: 'listing-1',
+        title: 'Math tutoring',
+        category: 'Tutoring',
+        deliveryMode: 'ONLINE',
+        tutorProfileId: 'tutor-profile-1',
+      },
+      learnerUser: {
+        id: 'learner-1',
+        displayName: 'Learner One',
+        photoUrl: null,
+      },
+      tutorUser: {
+        id: 'tutor-1',
+        displayName: 'Tutor One',
+        photoUrl: 'https://example.com/tutor.png',
+      },
     });
 
     await service.completeBooking('booking-1', 'tutor-1');

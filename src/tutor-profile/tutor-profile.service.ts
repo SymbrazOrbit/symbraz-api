@@ -25,7 +25,7 @@ import { AuthService } from 'src/auth/auth.service';
 import { IProfileCreationResult } from 'src/common/interfaces/profile-creation-result.interface';
 import {
   toTutorProfilePublicResponse,
-  type TutorProfilePublicResponseDto,
+  TutorProfilePublicResponseDto,
 } from './dtos/tutor-profile-public-response.dto';
 
 @Injectable()

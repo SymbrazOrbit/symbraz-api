@@ -26,6 +26,7 @@ import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enu
 import { EscrowStatus } from '../wallet/enums/escrow-status.enum';
 import { TalentMarketplaceService } from 'src/talent-marketplace/talent-marketplace.service';
 import { TutorProfileService } from 'src/tutor-profile/tutor-profile.service';
+import { AdminUserResponseDto } from '../user/dtos/admin-user-response.dto';
 
 const MILESTONE_RELATED_ENTITY_TYPE = 'milestone';
 const DEFAULT_COMPLETED_DISPUTE_WINDOW_DAYS = 7;
@@ -85,7 +86,11 @@ export class AdminService {
     });
   }
 
-  async suspendUser(userId: string, reason: string, actorId: string) {
+  async suspendUser(
+    userId: string,
+    reason: string,
+    actorId: string,
+  ): Promise<AdminUserResponseDto> {
     const user = await this.userService.updateStatus(
       userId,
       UserStatus.SUSPENDED,
@@ -97,10 +102,13 @@ export class AdminService {
       targetId: userId,
       after: { reason },
     });
-    return user;
+    return AdminUserResponseDto.fromEntity(user);
   }
 
-  async reactivateUser(userId: string, actorId: string) {
+  async reactivateUser(
+    userId: string,
+    actorId: string,
+  ): Promise<AdminUserResponseDto> {
     const user = await this.userService.updateStatus(userId, UserStatus.ACTIVE);
     await this.auditLogProvider.record({
       actorUserId: actorId,
@@ -108,11 +116,12 @@ export class AdminService {
       targetType: 'user',
       targetId: userId,
     });
-    return user;
+    return AdminUserResponseDto.fromEntity(user);
   }
 
-  getUser(userId: string) {
-    return this.userService.getById(userId);
+  async getUser(userId: string): Promise<AdminUserResponseDto> {
+    const user = await this.userService.getById(userId);
+    return AdminUserResponseDto.fromEntity(user);
   }
 
   getAuditTrail(targetType: string, targetId: string) {

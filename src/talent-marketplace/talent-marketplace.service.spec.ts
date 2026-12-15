@@ -70,9 +70,21 @@ describe('TalentMarketplaceService', () => {
   const strangerId = 'employer-stranger';
   const expertUserId = 'expert-1';
 
+  const ownerUser = {
+    id: ownerId,
+    displayName: 'Opportunity Owner',
+    photoUrl: null,
+  };
+  const expertUser = {
+    id: expertUserId,
+    displayName: 'Proposal Expert',
+    photoUrl: 'https://example.com/expert.png',
+  };
+
   const opportunity = {
     id: 'opportunity-1',
     employerUserId: ownerId,
+    employerUser: ownerUser,
     currency: CurrencyCode.USD,
     status: OpportunityStatus.OPEN,
     budgetMax: '2000.00',
@@ -82,7 +94,9 @@ describe('TalentMarketplaceService', () => {
   const proposal = {
     id: proposalId,
     opportunityId: opportunity.id,
+    opportunity,
     expertUserId,
+    expertUser,
     budget: '1000.00',
     status: ProposalStatus.SUBMITTED,
   } as Proposal;
@@ -212,6 +226,8 @@ describe('TalentMarketplaceService', () => {
       contractProvider.create.mockResolvedValue(contract);
       contractProvider.findById.mockResolvedValue({
         ...contract,
+        employerUser: ownerUser,
+        expertUser,
         milestones,
       });
       milestoneProvider.createMany.mockResolvedValue(milestones);
@@ -308,7 +324,7 @@ describe('TalentMarketplaceService', () => {
       expect(contractProvider.findById).toHaveBeenCalledWith(
         contract.id,
         transactionManager,
-        ['milestones'],
+        ['milestones', 'employerUser', 'expertUser'],
       );
     });
 
@@ -453,7 +469,9 @@ describe('TalentMarketplaceService', () => {
     const contract = {
       id: 'contract-1',
       employerUserId: employerId,
+      employerUser: ownerUser,
       expertUserId: expertId,
+      expertUser,
     } as Contract;
 
     const milestone = {
@@ -563,12 +581,15 @@ describe('TalentMarketplaceService', () => {
     const ownedOpportunity = {
       id: 'opportunity-1',
       employerUserId: employerId,
+      employerUser: ownerUser,
     } as Opportunity;
 
     const ownedProposal = {
       id: 'proposal-1',
       opportunityId: ownedOpportunity.id,
+      opportunity: ownedOpportunity,
       expertUserId: 'expert-1',
+      expertUser,
       status: ProposalStatus.SUBMITTED,
     } as Proposal;
 
@@ -604,7 +625,17 @@ describe('TalentMarketplaceService', () => {
       expect(proposalProvider.listByOpportunity).toHaveBeenCalledWith(
         ownedOpportunity.id,
       );
-      expect(result).toEqual([ownedProposal]);
+      expect(result).toHaveLength(1);
+      expect(result[0]).toMatchObject({
+        id: ownedProposal.id,
+        status: ownedProposal.status,
+        expertUser: {
+          id: expertUser.id,
+          displayName: expertUser.displayName,
+          photoUrl: expertUser.photoUrl,
+        },
+        opportunity: { id: ownedOpportunity.id },
+      });
     });
 
     it('shortlistProposal: throws ForbiddenException for a non-owner', async () => {

@@ -95,3 +95,46 @@ export function ApiStandardArrayResponse<TModel extends Type<unknown>>(
     }),
   );
 }
+
+/**
+ * Use for paginated endpoints whose service returns
+ * `{ items, total, page, limit, pages }`. ResponseInterceptor flattens that
+ * into `data: items` plus pagination fields in `meta`.
+ */
+export function ApiPaginatedResponse<TModel extends Type<unknown>>(
+  model: TModel,
+  status = 200,
+) {
+  return applyDecorators(
+    ApiExtraModels(model),
+    ApiResponse({
+      status,
+      schema: {
+        allOf: [
+          {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean', example: true },
+              statusCode: { type: 'number', example: status },
+              data: {
+                type: 'array',
+                items: { $ref: getSchemaPath(model) },
+              },
+              meta: {
+                type: 'object',
+                properties: {
+                  count: { type: 'number' },
+                  total: { type: 'number' },
+                  page: { type: 'number' },
+                  limit: { type: 'number' },
+                  pages: { type: 'number' },
+                  timestamp: { type: 'string', format: 'date-time' },
+                },
+              },
+            },
+          },
+        ],
+      },
+    }),
+  );
+}

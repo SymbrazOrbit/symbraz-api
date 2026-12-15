@@ -29,7 +29,10 @@ export class ContractProvider {
     relations?: string[],
   ): Promise<Contract> {
     const repository = manager ? manager.getRepository(Contract) : this.repo;
-    const contract = await repository.findOne({ where: { id }, relations });
+    const contract = await repository.findOne({
+      where: { id },
+      relations: relations ?? ['employerUser', 'expertUser', 'milestones'],
+    });
     if (!contract) throw new NotFoundException('Contract not found');
     return contract;
   }
@@ -65,6 +68,9 @@ export class ContractProvider {
   async listForUser(userId: string): Promise<Contract[]> {
     return this.repo
       .createQueryBuilder('c')
+      .leftJoinAndSelect('c.employerUser', 'employerUser')
+      .leftJoinAndSelect('c.expertUser', 'expertUser')
+      .leftJoinAndSelect('c.milestones', 'milestones')
       .where('c.employer_user_id = :userId OR c.expert_user_id = :userId', {
         userId,
       })
