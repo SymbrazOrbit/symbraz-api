@@ -16,6 +16,7 @@ import { UserModule } from '../user/user.module';
 import { TutorProfileModule } from '../tutor-profile/tutor-profile.module';
 import { AdminModule } from '../admin/admin.module';
 import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
+import { ManualPaymentConfirmationGuard } from './guards/manual-payment-confirmation.guard';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { RequireVerifiedGuard } from '../auth/guards/require-verified.guard';
     GatewayRoutingProvider,
     GatewayWebhookProvider,
     RequireVerifiedGuard,
+    ManualPaymentConfirmationGuard,
   ],
   exports: [WalletService],
 })

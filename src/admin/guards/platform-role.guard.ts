@@ -16,9 +16,16 @@ export class PlatformRoleGuard implements CanActivate {
     const requiredRoles = this.reflector.getAllAndOverride<AdminRole[]>(ADMIN_ROLES_KEY, [
       context.getHandler(), context.getClass(),
     ]);
-    if (!requiredRoles || requiredRoles.length === 0) return true;
+    if (!requiredRoles || requiredRoles.length === 0) {
+      throw new ForbiddenException('Admin role metadata is required for this route');
+    }
 
-    const user = context.switchToHttp().getRequest<{ user: ICurrentUser }>().user;
+    const request = context.switchToHttp().getRequest<{ user?: ICurrentUser }>();
+    const user = request.user;
+    if (!user?.id) {
+      throw new ForbiddenException('You do not hold the required admin role for this action');
+    }
+
     const activeRoles = await this.assignmentProvider.getActiveRoles(user.id);
 
     if (activeRoles.includes(AdminRole.SUPER_ADMIN)) return true;
