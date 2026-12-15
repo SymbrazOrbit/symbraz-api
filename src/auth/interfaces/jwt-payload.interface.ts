@@ -4,4 +4,6 @@ export interface IJwtPayload {
   sub: string;
   email: string;
   roles: UserRole[];
+  iat?: number;
+  exp?: number;
 }

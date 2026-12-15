@@ -2,20 +2,12 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from '../user/user.service';
 import { JwtProvider } from './providers/jwt.provider';
 import { RegisterDto } from './dtos/register.dto';
-import { UserStatus } from '../common/enums/user-status.enum';
 import { IAuthTokens } from './interfaces/auth-tokens.interface';
 import { User } from '../user/user.entity';
 import { RefreshTokenProvider } from './providers/refresh-token.provider';
 import { PasswordProvider } from './providers/password.provider';
 import { LoginDto } from './dtos/login.dto';
-
-const BLOCKED_LOGIN_STATUSES = [
-  UserStatus.SUSPENDED,
-  UserStatus.RESTRICTED,
-  UserStatus.UNDER_REVIEW,
-  UserStatus.DEACTIVATED_BY_USER,
-  UserStatus.CLOSED,
-];
+import { BLOCKED_USER_STATUSES } from '../common/constants/blocked-user-statuses.constant';
 
 @Injectable()
 export class AuthService {
@@ -62,7 +54,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    if (BLOCKED_LOGIN_STATUSES.includes(user.status)) {
+    if (BLOCKED_USER_STATUSES.includes(user.status)) {
       throw new UnauthorizedException(
         'This account cannot sign in, contact support',
       );
