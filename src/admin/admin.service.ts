@@ -1,4 +1,3 @@
-import { DataSource, InjectDataSource } from '@nestjs/typeorm';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { AdminAssignmentProvider } from './providers/admin-assignment.provider';
 import { AuditLogProvider } from './providers/audit-log.provider';
@@ -11,10 +10,12 @@ import { UserStatus } from '../common/enums/user-status.enum';
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
 import { DisputeRelatedEntityType } from './enums/dispute-related-entity-type.enum';
 import { DisputeResolution } from './enums/dispute-resolution.enum';
+import { DisputeStatus } from './enums/dispute-status.enum';
 import { Dispute } from './entities/dispute.entity';
 import { BookingStatus } from '../learning-marketplace/enums/booking-status.enum';
 import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { EscrowStatus } from '../wallet/enums/escrow-status.enum';
 import { TalentMarketplaceService } from 'src/talent-marketplace/talent-marketplace.service';
 import { TutorProfileService } from 'src/tutor-profile/tutor-profile.service';
 
@@ -23,7 +24,6 @@ const MILESTONE_RELATED_ENTITY_TYPE = 'milestone';
 @Injectable()
 export class AdminService {
   constructor(
-    @InjectDataSource() private readonly dataSource: DataSource,
     private readonly assignmentProvider: AdminAssignmentProvider,
     private readonly auditLogProvider: AuditLogProvider,
     private readonly disputeProvider: DisputeProvider,
@@ -95,60 +95,22 @@ export class AdminService {
     return this.auditLogProvider.listForTarget(targetType, targetId);
   }
 
-  private async checkDuplicateDispute(dto: CreateDisputeDto): Promise<void> {
-    if (dto.escrowHoldId) {
-      const open = await this.disputeProvider.hasOpenDisputeForEntity(
-        dto.escrowHoldId,
-        dto.relatedEntityType,
-      );
-      if (open) {
-        throw new BadRequestException('A dispute is already open for this escrow hold');
-      }
-    }
-  }
-
   async createDispute(raisedByUserId: string, dto: CreateDisputeDto) {
     await this.assertCallerIsPartyToRelatedEntity(raisedByUserId, dto);
-    await this.checkDuplicateDispute(dto);
 
-    const queryRunner = this.dataSource.createQueryRunner();
-    await queryRunner.connect();
-    await queryRunner.startTransaction();
-
-    try {
-      const dispute = await this.disputeProvider.create({
-        raisedByUserId,
-        ...dto,
-        status: DisputeStatus.OPEN,
-      });
-
-      if (dto.escrowHoldId) {
-        await this.walletService.disputeEscrow(dto.escrowHoldId, dto.evidence || '');
-      }
-
-      if (dto.relatedEntityType === DisputeRelatedEntityType.BOOKING && dto.relatedEntityId) {
-        await this.dataSource.manager.update(
-          Booking,
-          { id: dto.relatedEntityId },
-          { status: BookingStatus.DISPUTED },
+    if (dto.escrowHoldId) {
+      const hold = await this.walletService.getEscrowHold(dto.escrowHoldId);
+      if (
+        hold.status === EscrowStatus.RELEASED ||
+        hold.status === EscrowStatus.REFUNDED
+      ) {
+        throw new BadRequestException(
+          'Dispute cannot be created on a released or refunded hold',
         );
-      } else if (dto.relatedEntityType === DisputeRelatedEntityType.CONTRACT && dto.relatedEntityId) {
-        const milestone = await this.milestoneProvider.findById(dto.relatedEntityId);
-        if (milestone) {
-          await this.dataSource.manager.update(
-            Milestone,
-            { id: milestone.id },
-            { status: MilestoneStatus.DISPUTED },
-          );
-        }
       }
-
-      await queryRunner.commitTransaction();
-      return dispute;
-    } catch (err) {
-      await queryRunner.rollbackTransaction();
-      throw err;
     }
+
+    return this.disputeProvider.create({ raisedByUserId, ...dto });
   }
 
   private async assertCallerIsPartyToRelatedEntity(
