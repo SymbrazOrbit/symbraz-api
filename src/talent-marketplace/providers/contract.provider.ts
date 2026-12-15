@@ -15,12 +15,21 @@ export class ContractProvider {
     private readonly repo: Repository<Contract>,
   ) {}
 
-  async create(data: Partial<Contract>): Promise<Contract> {
-    return this.repo.save(this.repo.create(data));
+  async create(
+    data: Partial<Contract>,
+    manager?: EntityManager,
+  ): Promise<Contract> {
+    const repository = manager ? manager.getRepository(Contract) : this.repo;
+    return repository.save(repository.create(data));
   }
 
-  async findById(id: string): Promise<Contract> {
-    const contract = await this.repo.findOne({ where: { id } });
+  async findById(
+    id: string,
+    manager?: EntityManager,
+    relations?: string[],
+  ): Promise<Contract> {
+    const repository = manager ? manager.getRepository(Contract) : this.repo;
+    const contract = await repository.findOne({ where: { id }, relations });
     if (!contract) throw new NotFoundException('Contract not found');
     return contract;
   }

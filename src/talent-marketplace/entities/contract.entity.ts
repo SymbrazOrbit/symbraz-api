@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../common/entities/base.entity';
 import { Opportunity } from './opportunity.entity';
@@ -38,27 +39,32 @@ export class Contract extends BaseEntity {
   @JoinColumn({ name: 'expert_user_id' })
   expertUser: User;
 
-  @Column({ type: 'text' }) 
+  @Column({ type: 'text' })
   scope: string;
 
-  @Column({ type: 'enum', enum: IpOwnershipOption, name: 'ip_ownership' }) 
+  @Column({ type: 'enum', enum: IpOwnershipOption, name: 'ip_ownership' })
   ipOwnership: IpOwnershipOption;
 
-  @Column({ type: 'enum', enum: CurrencyCode }) 
+  @Column({ type: 'enum', enum: CurrencyCode })
   currency: CurrencyCode;
 
-  @Column({ type: 'numeric', precision: 18, scale: 2, name: 'total_amount' }) 
+  @Column({ type: 'numeric', precision: 18, scale: 2, name: 'total_amount' })
   totalAmount: string;
 
-  @Column({ type: 'enum', enum: ContractStatus, default: ContractStatus.ACTIVE }) 
+  @Column({
+    type: 'enum',
+    enum: ContractStatus,
+    default: ContractStatus.ACTIVE,
+  })
   status: ContractStatus;
 
-  @Column({ type: 'timestamptz', name: 'completed_at', nullable: true }) 
+  @Column({ type: 'timestamptz', name: 'completed_at', nullable: true })
   completedAt: Date;
 
-  @Column({ type: 'timestamptz', name: 'terminated_at', nullable: true }) 
+  @Column({ type: 'timestamptz', name: 'terminated_at', nullable: true })
   terminatedAt: Date;
 
+  @ApiProperty({ type: () => [Milestone] })
   @OneToMany(() => Milestone, (m) => m.contract)
   milestones: Milestone[];
 }

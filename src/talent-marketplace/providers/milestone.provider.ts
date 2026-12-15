@@ -22,9 +22,11 @@ export class MilestoneProvider {
       amount: string;
       dueDate?: string;
     }[],
+    manager?: EntityManager,
   ): Promise<Milestone[]> {
+    const repository = manager ? manager.getRepository(Milestone) : this.repo;
     const entities = milestones.map((m) =>
-      this.repo.create({
+      repository.create({
         contractId,
         title: m.title,
         description: m.description,
@@ -32,17 +34,23 @@ export class MilestoneProvider {
         dueDate: m.dueDate ? new Date(m.dueDate) : undefined,
       }),
     );
-    return this.repo.save(entities);
+    return repository.save(entities);
   }
 
-  async attachEscrowHold(id: string, escrowHoldId: string): Promise<Milestone> {
-    const milestone = await this.findById(id);
+  async attachEscrowHold(
+    id: string,
+    escrowHoldId: string,
+    manager?: EntityManager,
+  ): Promise<Milestone> {
+    const repository = manager ? manager.getRepository(Milestone) : this.repo;
+    const milestone = await this.findById(id, manager);
     milestone.escrowHoldId = escrowHoldId;
-    return this.repo.save(milestone);
+    return repository.save(milestone);
   }
 
-  async findById(id: string): Promise<Milestone> {
-    const milestone = await this.repo.findOne({ where: { id } });
+  async findById(id: string, manager?: EntityManager): Promise<Milestone> {
+    const repository = manager ? manager.getRepository(Milestone) : this.repo;
+    const milestone = await repository.findOne({ where: { id } });
     if (!milestone) throw new NotFoundException('Milestone not found');
     return milestone;
   }

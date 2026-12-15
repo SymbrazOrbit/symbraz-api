@@ -1,5 +1,11 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
-import { EntityManager } from 'typeorm';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { InjectDataSource } from '@nestjs/typeorm';
+import { DataSource, EntityManager } from 'typeorm';
+import { MoneyUtil } from '../common/utils/money.util';
 import { OpportunityProvider } from './providers/opportunity.provider';
 import { ProposalProvider } from './providers/proposal.provider';
 import { ContractProvider } from './providers/contract.provider';
@@ -28,6 +34,8 @@ export class TalentMarketplaceService {
     private readonly milestoneProvider: MilestoneProvider,
     private readonly walletService: WalletService,
     private readonly communicationService: CommunicationService,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
   createOpportunity(employerUserId: string, dto: CreateOpportunityDto) {
@@ -118,6 +126,7 @@ export class TalentMarketplaceService {
    *
    * Only the employer who owns the opportunity may accept a proposal,
    * otherwise a ForbiddenException is thrown and no side effects occur.
+   * All writes for an accepted proposal execute in one transaction.
    */
   async acceptProposal(
     proposalId: string,
@@ -130,59 +139,166 @@ export class TalentMarketplaceService {
       employerUserId,
     );
 
-    const acceptedProposal = await this.proposalProvider.setStatus(
-      proposalId,
-      ProposalStatus.ACCEPTED,
-      [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
+    const totalAmount = this.validateProposalAcceptance(
+      dto,
+      proposal,
+      opportunity,
     );
 
-    const totalAmount = dto.milestones
-      .reduce((sum, m) => sum + Number(m.amount), 0)
-      .toFixed(2);
-
-    const contract = await this.contractProvider.create({
-      opportunityId: opportunity.id,
-      proposalId: proposal.id,
+    const availableBalance = await this.walletService.getAvailableBalance(
       employerUserId,
-      expertUserId: acceptedProposal.expertUserId,
-      scope: dto.scope,
-      ipOwnership: dto.ipOwnership,
-      currency: opportunity.currency,
-      totalAmount,
-      status: ContractStatus.ACTIVE,
-    });
-
-    const milestones = await this.milestoneProvider.createMany(
-      contract.id,
-      dto.milestones,
+      opportunity.currency,
     );
-
-    for (const milestone of milestones) {
-      const hold = await this.walletService.createEscrowHold({
-        payerUserId: employerUserId,
-        payeeUserId: acceptedProposal.expertUserId,
-        currency: opportunity.currency,
-        amount: milestone.amount,
-        commissionPercent: DEFAULT_COMMISSION_PERCENT,
-        relatedEntityType: 'milestone',
-        relatedEntityId: milestone.id,
-      });
-      await this.milestoneProvider.attachEscrowHold(milestone.id, hold.id);
+    if (!MoneyUtil.isGreaterThanOrEqual(availableBalance, totalAmount)) {
+      throw new BadRequestException(
+        `Insufficient balance to fund escrow total ${totalAmount} ${opportunity.currency}. ` +
+          `Available balance: ${availableBalance} ${opportunity.currency}`,
+      );
     }
 
-    await this.opportunityProvider.setStatus(
-      opportunity.id,
-      employerUserId,
-      OpportunityStatus.FILLED,
-    );
+    return this.dataSource.transaction(async (manager) => {
+      const lockedOpportunity = await this.opportunityProvider.findOwnedById(
+        opportunity.id,
+        employerUserId,
+        manager,
+        true,
+      );
+      if (lockedOpportunity.status !== OpportunityStatus.OPEN) {
+        throw new BadRequestException('Opportunity is not open');
+      }
 
-    await this.communicationService.createWorkspaceForEntity(
-      'contract',
-      contract.id,
-      [employerUserId, acceptedProposal.expertUserId],
-    );
+      const acceptedProposal = await this.proposalProvider.setStatus(
+        proposalId,
+        ProposalStatus.ACCEPTED,
+        [ProposalStatus.SUBMITTED, ProposalStatus.SHORTLISTED],
+        manager,
+      );
 
-    return contract;
+      const contract = await this.contractProvider.create(
+        {
+          opportunityId: lockedOpportunity.id,
+          proposalId: proposal.id,
+          employerUserId,
+          expertUserId: acceptedProposal.expertUserId,
+          scope: dto.scope,
+          ipOwnership: dto.ipOwnership,
+          currency: lockedOpportunity.currency,
+          totalAmount,
+          status: ContractStatus.ACTIVE,
+        },
+        manager,
+      );
+
+      const milestones = await this.milestoneProvider.createMany(
+        contract.id,
+        dto.milestones,
+        manager,
+      );
+
+      for (const milestone of milestones) {
+        const hold = await this.walletService.createEscrowHold(
+          {
+            payerUserId: employerUserId,
+            payeeUserId: acceptedProposal.expertUserId,
+            currency: lockedOpportunity.currency,
+            amount: milestone.amount,
+            commissionPercent: DEFAULT_COMMISSION_PERCENT,
+            relatedEntityType: 'milestone',
+            relatedEntityId: milestone.id,
+          },
+          manager,
+        );
+        await this.milestoneProvider.attachEscrowHold(
+          milestone.id,
+          hold.id,
+          manager,
+        );
+        milestone.escrowHoldId = hold.id;
+      }
+
+      const acceptedCount =
+        await this.proposalProvider.countAcceptedByOpportunity(
+          lockedOpportunity.id,
+          manager,
+        );
+      const expertsNeeded = lockedOpportunity.numberOfExpertsNeeded ?? 1;
+      if (acceptedCount >= expertsNeeded) {
+        await this.opportunityProvider.setStatus(
+          lockedOpportunity.id,
+          employerUserId,
+          OpportunityStatus.FILLED,
+          manager,
+        );
+      }
+
+      await this.communicationService.createWorkspaceForEntity(
+        'contract',
+        contract.id,
+        [employerUserId, acceptedProposal.expertUserId],
+        manager,
+      );
+
+      const loadedContract = await this.contractProvider.findById(
+        contract.id,
+        manager,
+        ['milestones'],
+      );
+      if (loadedContract) {
+        if (!loadedContract.milestones?.length) {
+          loadedContract.milestones = milestones;
+        }
+        return loadedContract;
+      }
+
+      contract.milestones = milestones;
+      return contract;
+    });
+  }
+
+  private validateProposalAcceptance(
+    dto: AcceptProposalDto,
+    proposal: { budget: string },
+    opportunity: {
+      status: OpportunityStatus;
+      budgetMax?: string | null;
+    },
+  ): string {
+    if (!dto.milestones?.length) {
+      throw new BadRequestException('At least one milestone is required');
+    }
+
+    if (opportunity.status !== OpportunityStatus.OPEN) {
+      throw new BadRequestException('Opportunity is not open');
+    }
+
+    let totalAmount = '0.00';
+    for (const milestone of dto.milestones) {
+      if (!MoneyUtil.isPositive(milestone.amount)) {
+        throw new BadRequestException(
+          `Milestone amount must be positive for "${milestone.title}"`,
+        );
+      }
+      totalAmount = MoneyUtil.add(totalAmount, milestone.amount);
+    }
+
+    if (!MoneyUtil.equals(totalAmount, proposal.budget)) {
+      const difference = MoneyUtil.subtract(totalAmount, proposal.budget);
+      throw new BadRequestException(
+        `Milestone total ${totalAmount} does not match proposal budget ${proposal.budget}` +
+          ` (difference: ${difference})`,
+      );
+    }
+
+    if (
+      opportunity.budgetMax &&
+      MoneyUtil.isGreaterThan(totalAmount, opportunity.budgetMax)
+    ) {
+      throw new BadRequestException(
+        `Milestone total ${totalAmount} exceeds opportunity budget maximum ${opportunity.budgetMax}`,
+      );
+    }
+
+    return totalAmount;
   }
 
   getContract(id: string) {

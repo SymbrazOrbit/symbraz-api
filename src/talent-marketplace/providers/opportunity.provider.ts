@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { EntityManager, FindOneOptions, Repository } from 'typeorm';
 import { Opportunity } from '../entities/opportunity.entity';
 import { OpportunityStatus } from '../enums/opportunity-status.enum';
 import { CreateOpportunityDto } from '../dtos/create-opportunity.dto';
@@ -26,12 +26,21 @@ export class OpportunityProvider {
       employerUserId,
       status: OpportunityStatus.DRAFT,
     });
-    
+
     return this.repo.save(opp);
   }
 
-  async findById(id: string): Promise<Opportunity> {
-    const opp = await this.repo.findOne({ where: { id } });
+  async findById(
+    id: string,
+    manager?: EntityManager,
+    lockForUpdate = false,
+  ): Promise<Opportunity> {
+    const repository = manager ? manager.getRepository(Opportunity) : this.repo;
+    const options: FindOneOptions<Opportunity> = { where: { id } };
+    if (manager && lockForUpdate) {
+      options.lock = { mode: 'pessimistic_write' };
+    }
+    const opp = await repository.findOne(options);
     if (!opp) throw new NotFoundException('Opportunity not found');
 
     return opp;
@@ -40,8 +49,10 @@ export class OpportunityProvider {
   async findOwnedById(
     id: string,
     employerUserId: string,
+    manager?: EntityManager,
+    lockForUpdate = false,
   ): Promise<Opportunity> {
-    const opp = await this.findById(id);
+    const opp = await this.findById(id, manager, lockForUpdate);
     this.assertOwnership(opp, employerUserId);
     return opp;
   }
@@ -62,12 +73,14 @@ export class OpportunityProvider {
     id: string,
     employerUserId: string,
     status: OpportunityStatus,
+    manager?: EntityManager,
   ): Promise<Opportunity> {
-    const opp = await this.findById(id);
+    const repository = manager ? manager.getRepository(Opportunity) : this.repo;
+    const opp = await this.findById(id, manager);
     this.assertOwnership(opp, employerUserId);
     opp.status = status;
 
-    return this.repo.save(opp);
+    return repository.save(opp);
   }
 
   async listByEmployer(employerUserId: string): Promise<Opportunity[]> {
