@@ -134,7 +134,10 @@ export class EscrowProvider {
         return hold;
       }
 
-      if (hold.status !== EscrowStatus.HELD) {
+      if (
+        hold.status !== EscrowStatus.HELD &&
+        hold.status !== EscrowStatus.DISPUTED
+      ) {
         throw new BadRequestException(
           'Escrow hold is not in a releasable state',
         );
