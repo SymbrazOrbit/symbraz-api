@@ -105,6 +105,7 @@ describe('LearningMarketplaceService', () => {
 
     await service.completeBooking('booking-1', 'tutor-1');
 
+    expect(walletService.releaseEscrow).toHaveBeenCalledTimes(1);
     expect(walletService.releaseEscrow).toHaveBeenCalledWith(
       'escrow-1',
       EscrowReleaseTrigger.SESSION_COMPLETED,
