@@ -138,3 +138,39 @@ export function ApiPaginatedResponse<TModel extends Type<unknown>>(
     }),
   );
 }
+
+export function ApiCursorPaginatedResponse<TModel extends Type<unknown>>(
+  model: TModel,
+  status = 200,
+) {
+  return applyDecorators(
+    ApiExtraModels(model),
+    ApiResponse({
+      status,
+      schema: {
+        allOf: [
+          {
+            type: 'object',
+            properties: {
+              success: { type: 'boolean', example: true },
+              statusCode: { type: 'number', example: status },
+              data: {
+                type: 'array',
+                items: { $ref: getSchemaPath(model) },
+              },
+              meta: {
+                type: 'object',
+                properties: {
+                  count: { type: 'number' },
+                  nextCursor: { type: 'string', nullable: true },
+                  hasMore: { type: 'boolean' },
+                  timestamp: { type: 'string', format: 'date-time' },
+                },
+              },
+            },
+          },
+        ],
+      },
+    }),
+  );
+}

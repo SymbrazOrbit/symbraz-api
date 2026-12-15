@@ -10,12 +10,20 @@ import { ConversationProvider } from './providers/conversation.provider';
 import { MessageProvider } from './providers/message.provider';
 import { MeetingProvider } from './providers/meeting.provider';
 import { MessagingGateway } from './gateways/messaging.gateway';
+import { MessagingRateLimiter } from './gateways/messaging-rate-limiter';
 import { AuthModule } from '../auth/auth.module';
+import { UserModule } from '../user/user.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Conversation, ConversationParticipant, Message, Meeting]),
+    TypeOrmModule.forFeature([
+      Conversation,
+      ConversationParticipant,
+      Message,
+      Meeting,
+    ]),
     AuthModule,
+    UserModule,
   ],
   controllers: [CommunicationController],
   providers: [
@@ -24,6 +32,7 @@ import { AuthModule } from '../auth/auth.module';
     MessageProvider,
     MeetingProvider,
     MessagingGateway,
+    MessagingRateLimiter,
   ],
   exports: [CommunicationService],
 })

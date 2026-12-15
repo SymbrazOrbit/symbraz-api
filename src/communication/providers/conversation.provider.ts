@@ -1,9 +1,21 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Conversation } from '../entities/conversation.entity';
 import { ConversationParticipant } from '../entities/conversation-participant.entity';
 import { ConversationType } from '../enums/conversation-type.enum';
+
+export interface PaginatedConversations {
+  items: Conversation[];
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+}
 
 @Injectable()
 export class ConversationProvider {
@@ -70,21 +82,59 @@ export class ConversationProvider {
     return !!participant;
   }
 
-  async listForUser(userId: string): Promise<Conversation[]> {
+  async listConversationIdsForUser(userId: string): Promise<string[]> {
     const participations = await this.participantRepository.find({
       where: { userId },
+      select: ['conversationId'],
     });
-    const ids = participations.map((p) => p.conversationId);
 
-    if (ids.length === 0) return [];
-
-    return this.conversationRepository.findByIds(ids);
+    return participations.map((participant) => participant.conversationId);
   }
 
-  async markRead(conversationId: string, userId: string): Promise<void> {
-    await this.participantRepository.update(
-      { conversationId, userId },
-      { lastReadAt: new Date() },
-    );
+  async listForUser(
+    userId: string,
+    page = 1,
+    limit = 20,
+  ): Promise<PaginatedConversations> {
+    const [items, total] = await this.conversationRepository
+      .createQueryBuilder('conversation')
+      .innerJoin(
+        'conversation.participants',
+        'membership',
+        'membership.user_id = :userId',
+        { userId },
+      )
+      .leftJoinAndSelect('conversation.participants', 'participant')
+      .leftJoinAndSelect('participant.user', 'participantUser')
+      .orderBy('conversation.updatedAt', 'DESC')
+      .addOrderBy('conversation.id', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      pages: Math.ceil(total / limit),
+    };
+  }
+
+  async markRead(conversationId: string, userId: string): Promise<Date> {
+    const participant = await this.participantRepository.findOne({
+      where: { conversationId, userId },
+    });
+
+    if (!participant) {
+      throw new ForbiddenException(
+        'You are not a participant in this conversation',
+      );
+    }
+
+    const lastReadAt = new Date();
+    participant.lastReadAt = lastReadAt;
+    await this.participantRepository.save(participant);
+    return lastReadAt;
   }
 }

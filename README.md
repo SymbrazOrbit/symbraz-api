@@ -19,7 +19,7 @@ JWT_ACCESS_SECRET=<long random string>
 JWT_ACCESS_EXPIRY_SECONDS=900
 ```
 
-`synchronize: true` is on outside of `production` (`NODE_ENV`), so schema auto-creates on boot. No migrations yet.
+`synchronize: true` is on outside of `production` (`NODE_ENV`), so schema auto-creates on boot. Production relies on migrations; `src/migrations/1797292800000-AddContractConversationType.ts` adds the `contract` conversation enum value for databases with synchronize disabled. A migration runner is not wired into the app yet.
 
 ## Auth model
 
@@ -98,8 +98,15 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 
 ## Communication (Messaging + Meeting workspace)
 
-- Booking creation auto-creates a `Conversation` (type `booking`) + `Meeting`, both scoped via loose `relatedEntityType`/`relatedEntityId`, same pattern as EscrowHold.
-- Real-time delivery: Socket.IO namespace `/messaging`. Connect with `auth: { token: <accessToken> }`. No REST guard applies here, JWT is verified manually in `handleConnection`.
+Full client/event documentation: [`docs/messaging.md`](docs/messaging.md).
+
+- Booking creation auto-creates a `Conversation` (type `booking`) + `Meeting`; contract creation uses type `contract`. Both are scoped via loose `relatedEntityType`/`relatedEntityId`, same pattern as EscrowHold.
+- Real-time delivery: Socket.IO namespace `/messaging`. Connect with `auth: { token: <accessToken> }`. Tokens are verified on connect, blocked accounts are rejected, and sockets disconnect when the access token expires.
+- On connect, sockets auto-join `user:<id>` and every participant conversation room, so clients receive `newMessage` without emitting `joinConversation` for each conversation. The gateway uses the same CORS allowlist as HTTP (no wildcard).
+- `joinConversation` and `sendMessage` return acknowledgement payloads; failures return typed `{ ok: false, error: { code, message } }` and unhandled gateway failures emit a typed `error` event.
+- Events: `newMessage`, `typing` (ephemeral room broadcast), `conversationRead` (from `markRead`), and `error`.
+- Message content is trimmed, empty/whitespace content is rejected, maximum length is 5000, and `sendMessage` is limited to 30 events per minute per user in memory.
+- REST: paginated `GET /conversations/me` inbox (participants, last message, unread count), cursor-paginated `GET /conversations/:id/messages` (`before`, `limit`), `POST /messages` fallback, `PATCH /conversations/:id/read`, and participant-only `GET /meetings/by-entity?type=booking&id=...`.
 - **Known gap**: `Meeting` has no real WebRTC/media-server backing. `roomReference` is a placeholder UUID. Section 14's video infra (TURN/STUN, media servers, recording) is not built.
 - **Known gap**: only `MessageType.TEXT` supported, no file/image/voice/invoice message types yet.
 - **Known gap**: no message edit/delete endpoints yet, columns exist (`editedAt`/`deletedAt`) but are unused.
@@ -126,8 +133,7 @@ Org ID is always read from the `:id` route param, so the guard only works correc
 
 ## Known gaps / deferred (don't file these as bugs)
 
-- No migrations, `synchronize` only
-- No rate limiting anywhere
+- Migration runner not configured; production schema changes still need the migration file applied manually
 - `reviewVerification` has zero access control right now
 - No email/phone verification flow (fields exist on `User`, nothing sets them outside `markEmailVerified` being called manually)
 - No 2FA despite the entity columns existing

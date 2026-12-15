@@ -1,0 +1,3 @@
+export const MAX_MESSAGE_LENGTH = 5000;
+export const MESSAGE_RATE_LIMIT = 30;
+export const MESSAGE_RATE_LIMIT_WINDOW_MS = 60_000;
