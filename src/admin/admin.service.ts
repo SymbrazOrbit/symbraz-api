@@ -10,10 +10,12 @@ import { UserStatus } from '../common/enums/user-status.enum';
 import { CreateDisputeDto } from './dtos/create-dispute.dto';
 import { DisputeRelatedEntityType } from './enums/dispute-related-entity-type.enum';
 import { DisputeResolution } from './enums/dispute-resolution.enum';
+import { DisputeStatus } from './enums/dispute-status.enum';
 import { Dispute } from './entities/dispute.entity';
 import { BookingStatus } from '../learning-marketplace/enums/booking-status.enum';
 import { MilestoneStatus } from '../talent-marketplace/enums/milestone-status.enum';
 import { EscrowReleaseTrigger } from '../wallet/enums/escrow-release-trigger.enum';
+import { EscrowStatus } from '../wallet/enums/escrow-status.enum';
 import { TalentMarketplaceService } from 'src/talent-marketplace/talent-marketplace.service';
 import { TutorProfileService } from 'src/tutor-profile/tutor-profile.service';
 
@@ -95,6 +97,19 @@ export class AdminService {
 
   async createDispute(raisedByUserId: string, dto: CreateDisputeDto) {
     await this.assertCallerIsPartyToRelatedEntity(raisedByUserId, dto);
+
+    if (dto.escrowHoldId) {
+      const hold = await this.walletService.getEscrowHold(dto.escrowHoldId);
+      if (
+        hold.status === EscrowStatus.RELEASED ||
+        hold.status === EscrowStatus.REFUNDED
+      ) {
+        throw new BadRequestException(
+          'Dispute cannot be created on a released or refunded hold',
+        );
+      }
+    }
+
     return this.disputeProvider.create({ raisedByUserId, ...dto });
   }
 
@@ -174,12 +189,13 @@ export class AdminService {
     notes: string,
     actorId: string,
   ) {
-    const dispute = await this.disputeProvider.resolve(
-      disputeId,
-      resolution,
-      notes,
-    );
+    const dispute = await this.disputeProvider.findById(disputeId);
 
+    if (dispute.status === DisputeStatus.RESOLVED) {
+      throw new BadRequestException('Dispute already resolved');
+    }
+
+    // 1. Wallet movement first – if this fails the dispute stays OPEN/UNDER_REVIEW
     if (dispute.escrowHoldId) {
       if (resolution === DisputeResolution.RELEASE_TO_PAYEE) {
         if (dispute.relatedEntityType === DisputeRelatedEntityType.BOOKING) {
@@ -195,8 +211,17 @@ export class AdminService {
       }
     }
 
+    // 2. Reconcile related entity status (booking/milestone) after money movement
     await this.reconcileRelatedEntityStatus(dispute, resolution, notes);
 
+    // 3. Mark the dispute RESOLVED
+    const resolvedDispute = await this.disputeProvider.resolve(
+      disputeId,
+      resolution,
+      notes,
+    );
+
+    // 4. Record the resolution in the audit trail
     await this.auditLogProvider.record({
       actorUserId: actorId,
       action: 'dispute_resolved',
@@ -205,7 +230,7 @@ export class AdminService {
       after: { resolution, notes },
     });
 
-    return dispute;
+    return resolvedDispute;
   }
 
   private async reconcileRelatedEntityStatus(
