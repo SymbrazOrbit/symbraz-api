@@ -18,10 +18,10 @@ Content-Type: application/json
 
 {
   "firstName": "Test",
-  "lastName": "user",
-  "displayName": "verifiedUser",
-  "email": "verifiedUser@example.com",
-  "phone": "+23480123436744",
+  "lastName": "Tutor",
+  "displayName": "Test Tutor",
+  "email": "testtutor@example.com",
+  "phone": "+23480123436745",
   "password": "Str0ng!PassNow",
   "country": "Nigeria",
   "state": "FCT",
@@ -34,12 +34,12 @@ Content-Type: application/json
 # @name updateCurrentUser
 PATCH http://localhost:3001/users/me
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
 
 {
   "country": "Nigeria",
-  "state": "Kaduna",
-  "city": "Kaduna",
+  "state": "Lagos",
+  "city": "Lagos",
   "timezone": "Africa/Lagos",
   "preferredLanguage": "en"
 }
@@ -49,7 +49,8 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkO
 # @name setPrimaryRole
 PATCH https://symbraz-api.onrender.com/users/me/primary-role
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJiYmI5OTdhZS02Yjk0LTRkZjQtYTA2NS0wM2RkMjNiNjc3MDIiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5MzA1MDExLCJleHAiOjE3ODkzMjY2MTF9.DTsE51k4tcu-sTOy34TGhKk_V72P2Iwnw04-rfIENo4
+
 {
   "role": "tutor"
 }
@@ -78,13 +79,14 @@ Content-Type: application/json
 POST http://localhost:3001/auth/login
 Content-Type: application/json
 {
-  "email": "verifiedUser@example.com",
+  "email": "tunde.bello@example.com",
   "password": "Str0ng!PassNow"
 }
 
 ### Get current user (requires access token)
 GET http://localhost:3001/auth/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NDY2LCJleHAiOjE3OTczNjc0NjZ9.VYrZqjRNzUbtSowGMjh_p2smUisTPdZ2RHqAQZ_8Dxo
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODkyMjAxNTksImV4cCI6MTc4OTIyOTE1OX0.sN3xjBv4rl4vGP9p4ckDS4YChJmxaQIeimyf3bWywsU
+
 
 ### Refresh token (rotates: old refresh token becomes invalid after this call)
 # @name refreshed
@@ -110,12 +112,12 @@ Content-Type: application/json
 
 ### Get current user profile
 GET http://localhost:3001/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODkyMzE2MzQsImV4cCI6MTc4OTI0MDYzNH0.r37SY8ZJMo-Xawkm0JtO0TyKp4dAqefh_S6l5DVafv0
 
 ### Get registerMember's profile (id used later when inviting them to the org)
 # @name registerMemberProfile
 GET http://localhost:3001/users/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
 
 ### Get a user by id (any authenticated user, no ownership check yet)
 GET http://localhost:3001/users/{{registerMemberProfile.response.body.id}}
@@ -125,25 +127,26 @@ Authorization: Bearer {{register.response.body.accessToken}}
 # @name verifyEmailRequest
 # POST http://localhost:3001/auth/verify-email/request
 POST http://localhost:3001/auth/verify-email/request
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
 
 ### Confirm email verification (check your Mailtrap inbox or server logs for the code)
 # @name verifyEmailConfirm
 POST http://localhost:3001/auth/verify-email/confirm
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3ODk5MDc2MzAsImV4cCI6MTc4OTkxNjYzMH0.mEBhtyKfD8FRdbPz4oexekeW3uaN-R0iSQvrQZalsaA
 Content-Type: application/json
-{ "code": "022763" }
+{ "code": "543201" }
 
 ### Request phone verification (SMS code sent via Vonage when VONAGE_API_KEY is set, logged to console otherwise)
 # @name verifyPhoneRequest
 POST http://localhost:3001/auth/verify-phone/request
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
+
 ### Confirm phone verification (check your phone or server logs for the code)
 # @name verifyPhoneConfirm
 POST http://localhost:3001/auth/verify-phone/confirm
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
 Content-Type: application/json
-{ "code": "374896" }
+{ "code": "510959" }
 
 
 ########################################
@@ -291,12 +294,12 @@ Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Create/get my learner profile (grants LEARNER role)
 POST http://localhost:3001/learner-profiles/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODkyMjAxNTksImV4cCI6MTc4OTIyOTE1OX0.sN3xjBv4rl4vGP9p4ckDS4YChJmxaQIeimyf3bWywsU
 
 ### Update learner profile
 PATCH http://localhost:3001/learner-profiles/me
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5ZDlkMmYxMi03OWJiLTRiMjEtOTIxYS1kMzY5ZmVlNjUzNDgiLCJlbWFpbCI6InRlc3RsZWFybmVyQGV4YW1wbGUuY29tIiwicm9sZXMiOltdLCJpYXQiOjE3ODYwOTIxOTUsImV4cCI6MTc4NjEwMTE5NX0.ISy0XNgyqZooXh9oApSyHJL9Wqb8Wetj1FeRIFyqdA0
 
 {
   "learningInterests": ["Backend Development"],
@@ -311,12 +314,12 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkO
 ### Create/get my tutor profile (grants TUTOR role)
 # @name createTutorProfile
 POST http://localhost:3001/tutor-profiles/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
 
 ### Update tutor profile
 PATCH http://localhost:3001/tutor-profiles/me
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzg5NDE2MzE1LCJleHAiOjE3ODk0MjUzMTV9.2ixuuuauDUvhyfz8-veSl1KpOuyhE0xxPhaggB11o88
 {
   "headline": "Backend & Systems Design Tutor",
   "yearsExperience": 5,
@@ -326,7 +329,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkO
 ### Add education
 POST http://localhost:3001/tutor-profiles/me/education
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E
+Authorization: Bearer {{registerMember.response.body.accessToken}}
 
 {
   "degree": "B.Sc. Computer Science",
@@ -336,7 +339,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkO
 
 ### Get full tutor profile with relations
 GET http://localhost:3001/tutor-profiles/{{createTutorProfile.response.body.id}}/full
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkOS1iZmQ1LTRkODItOTMxMS02ZWNmZWYwNWRjNDIiLCJlbWFpbCI6InZlcmlmaWVkVXNlckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3NjYwMDkzLCJleHAiOjE3OTc2NjkwOTN9.36uJ7WSoYmZVh35gj0sENnmnH52rAXIfuNhgGm_Ag1E",
+Authorization: Bearer {{register.response.body.accessToken}}
 
 
 ########################################
@@ -345,16 +348,16 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlYTNmMWVkO
 
 ### Create/get my employer profile (grants EMPLOYER role)
 POST http://localhost:3001/employer-profiles/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+Authorization: Bearer {{register.response.body.accessToken}}
 
 ### Update employer profile (organization-backed, no ownership check yet)
 PATCH http://localhost:3001/employer-profiles/me
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+Authorization: Bearer {{register.response.body.accessToken}}
 
 {
   "accountType": "organization",
-  "organizationId": "bb435032-637f-43fb-b8f4-c1fa2feb39d9",
+  "organizationId": "{{createOrg.response.body.id}}",
   "hiringInterests": ["AI Engineers"]
 }
 
@@ -364,7 +367,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwN
 @accessToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczMzk3MzQsImV4cCI6MTc5NzM0ODczNH0.6-Ia59YAs7oh5hU9UN2yZGsscDdaB05G5ietEGq8g1A
 
 POST http://localhost:3001/wallet/me/deposits/initiate
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
 Content-Type: application/json
 {
   "currency": "NGN",
@@ -375,8 +378,8 @@ Content-Type: application/json
 # > {% client.global.set("paystackReference", response.body.data.reference); %}
 
 ### Verify deposit after returning from Paystack
-GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_237a6a86-393d-4933-90ba-84b24ad6dd28
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_5056ef4b-1bb6-40db-a056-42d6b3891a1f
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
 
 
 # ### Signed webhook test (this is the step that actually credits the balance)
@@ -384,24 +387,25 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwN
 # export PAYSTACK_SECRET_KEY='sk_test_xxxxx'
 # REF='paystack_<new-reference>'
 
-BODY=$(printf '{"event":"charge.success","data":{"reference":"%s","amount":8000000,"currency":"NGN","status":"success"}}' "$REF")
-SIG=$(printf '%s' "$BODY" | openssl dgst -sha512 -hmac "$PAYSTACK_SECRET_KEY" | awk '{print $NF}')
+# BODY=$(printf '{"event":"charge.success","data":{"reference":"%s","amount":8000000,"currency":"NGN","status":"success"}}' "$REF")
+# SIG=$(printf '%s' "$BODY" | openssl dgst -sha512 -hmac "$PAYSTACK_SECRET_KEY" | awk '{print $NF}')
 
-echo "key length: ${#PAYSTACK_SECRET_KEY}"
-echo "body: $BODY"
-echo "sig:  $SIG"
+# echo "key length: ${#PAYSTACK_SECRET_KEY}"
+# echo "body: $BODY"
+# echo "sig:  $SIG"
 
-curl -i -X POST http://localhost:3001/wallet/webhooks/paystack \
-  -H "Content-Type: application/json" \
-  -H "x-paystack-signature: $SIG" \
-  --data-binary "$BODY"
+# curl -i -X POST http://localhost:3001/wallet/webhooks/paystack \
+#   -H "Content-Type: application/json" \
+#   -H "x-paystack-signature: $SIG" \
+#   --data-binary "$BODY"
 
 // verify it worked:
-GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_237a6a86-393d-4933-90ba-84b24ad6dd28
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+GET http://localhost:3001/wallet/me/deposits/verify?reference=paystack_b9b14862-d037-417d-9a49-da0a569f02e3
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
 
 GET http://localhost:3001/wallet/me/balances
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwNC1iZmUyLTQ5ZjItOTliOC0zZmU5OGMzNzNkMTgiLCJlbWFpbCI6InRlc3RlbXBsb3llckBleGFtcGxlLmNvbSIsInJvbGVzIjpbXSwiaWF0IjoxNzk3MzU4NzAxLCJleHAiOjE3OTczNjc3MDF9.v9EVy3LoEUZMYQAigrtiWIm0Oh08zX11ZSlCGAru8Kw
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNDk5MDksImV4cCI6MTc5NzM1ODkwOX0.TilGYQ4DH6risZdfoElw5w3s5WcUUuwXLyAjFe5EGzM
+
 
 ### 2. Confirm it (this is the step that actually credits the balance)
 
@@ -426,8 +430,8 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1NzdkM2MwN
 ### Publish tutor's service listing
 # @name createListing
 POST http://localhost:3001/service-listings
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbInR1dG9yIl0sImlhdCI6MTc5NzM1NzM2OCwiZXhwIjoxNzk3MzY2MzY4fQ.wZYB7iYPNva290yHSR3BtuyT5F20AV2U1UZrSiaUmZ0
+Content-Type: {{contentType}}
+Authorization: Bearer {{registerMember.response.body.accessToken}}
 
 {
   "title": "1:1 Backend Development Tutoring",
@@ -445,8 +449,8 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxO
 }
 
 ### Publish the listing
-PATCH http://localhost:3001/service-listings/bf1b5bfd-6cde-4097-a99d-e848499c9c5a/publish
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzNWVjNjYxOS0zZjAxLTQxYmItODMyNC1iYmUwNzE1NzRjY2MiLCJlbWFpbCI6InRlc3R0dXRvckBleGFtcGxlLmNvbSIsInJvbGVzIjpbInR1dG9yIl0sImlhdCI6MTc5NzM1NzM2OCwiZXhwIjoxNzk3MzY2MzY4fQ.wZYB7iYPNva290yHSR3BtuyT5F20AV2U1UZrSiaUmZ0
+PATCH http://localhost:3001/service-listings/{{createListing.response.body.id}}/publish
+Authorization: Bearer {{registerMember.response.body.accessToken}}
 
 ### Search published listings
 GET http://localhost:3001/service-listings?category=Software Development
@@ -455,7 +459,7 @@ Authorization: Bearer {{register.response.body.accessToken}}
 ### Book the listing (funds escrow from learner's wallet)
 # @name createBooking
 POST http://localhost:3001/bookings
-Content-Type: application/json
+Content-Type: {{contentType}}
 Authorization: Bearer {{register.response.body.accessToken}}
 
 {
@@ -475,204 +479,4 @@ Authorization: Bearer {{registerMember.response.body.accessToken}}
 
 ### List my bookings
 GET http://localhost:3001/bookings/me
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5NTU1OWZhMi1iMTcwLTQ3ZTUtYjY5Ni01NWNjZTZjY2ZlZjciLCJlbWFpbCI6InR1bmRlLmJlbGxvQGV4YW1wbGUuY29tIiwicm9sZXMiOlsibGVhcm5lciJdLCJpYXQiOjE3OTczNTY3MTYsImV4cCI6MTc5NzM2NTcxNn0.hJ-ysBqXmnws2FU0xDast-vE3Y4SiavrC89GJLYeU_g
-
-@employerToken = PASTE_EMPLOYER_TOKEN
-@expertToken = PASTE_EXPERT_TOKEN
-
-# IDs are filled in automatically by the post-response scripts below.
-# You can also overwrite them by hand.
-@opportunityId = 00000000-0000-0000-0000-000000000000
-@proposalId = 00000000-0000-0000-0000-000000000000
-@contractId = 00000000-0000-0000-0000-000000000000
-@milestoneId = 00000000-0000-0000-0000-000000000000
-
-###############################################################
-# OPPORTUNITIES (employer)
-###############################################################
-
-### 1. Create an opportunity
-# @name createOpportunity
-POST http://localhost:3001/opportunities
-Authorization: Bearer {{employerToken}}
-Content-Type: application/json
-
-{
-  "title": "Build a NestJS wallet module",
-  "description": "Need an experienced backend developer",
-  "type": "project",
-  "industry": "fintech",
-  "skills": ["nestjs", "typescript"],
-  "budgetMin": 50000,
-  "budgetMax": 150000,
-  "currency": "NGN"
-}
-
-{{
-  if (response.parsedBody?.data?.id) {
-    exports.opportunityId = response.parsedBody.data.id;
-  }
-}}
-
-### 2. Update an opportunity
-PATCH http://localhost:3001/opportunities/{{opportunityId}}
-Authorization: Bearer {{employerToken}}
-Content-Type: application/json
-
-{
-  "title": "Build a NestJS wallet module (updated)"
-}
-
-### 3. Publish an opportunity
-PATCH http://localhost:3001/opportunities/{{opportunityId}}/publish
-Authorization: Bearer {{employerToken}}
-
-### 4. Close an opportunity
-PATCH http://localhost:3001/opportunities/{{opportunityId}}/close
-Authorization: Bearer {{employerToken}}
-
-### 5. List my opportunities
-GET http://localhost:3001/opportunities/me
-Authorization: Bearer {{employerToken}}
-
-### 6. My opportunity dashboard stats
-GET http://localhost:3001/opportunities/me/stats
-Authorization: Bearer {{employerToken}}
-
-### 7. Get an opportunity by id
-GET http://localhost:3001/opportunities/{{opportunityId}}
-Authorization: Bearer {{expertToken}}
-
-### 8. Search open opportunities (all filters optional)
-GET http://localhost:3001/opportunities?skill=nestjs&industry=fintech&type=project
-Authorization: Bearer {{expertToken}}
-
-###############################################################
-# PROPOSALS
-###############################################################
-
-### 9. Submit a proposal (expert, requires verified email + phone)
-# @name submitProposal
-POST http://localhost:3001/opportunities/{{opportunityId}}/proposals
-Authorization: Bearer {{expertToken}}
-Content-Type: application/json
-
-{
-  "coverLetter": "I have 5 years of NestJS experience.",
-  "proposedBudget": 100000,
-  "estimatedDays": 30
-}
-
-{{
-  if (response.parsedBody?.data?.id) {
-    exports.proposalId = response.parsedBody.data.id;
-  }
-}}
-
-### 10. List proposals for an opportunity (employer / owner only)
-GET http://localhost:3001/opportunities/{{opportunityId}}/proposals
-Authorization: Bearer {{employerToken}}
-
-### 11. Proposals I submitted (expert)
-GET http://localhost:3001/proposals/me
-Authorization: Bearer {{expertToken}}
-
-### 12. Proposals received (employer, paginated; status/opportunityId optional)
-GET http://localhost:3001/proposals/received?page=1&limit=10&opportunityId={{opportunityId}}
-Authorization: Bearer {{employerToken}}
-
-### 12b. Proposals received filtered by status
-GET http://localhost:3001/proposals/received?page=1&limit=10&status=submitted
-Authorization: Bearer {{employerToken}}
-
-### 13. Get a proposal by id (owner or author)
-GET http://localhost:3001/proposals/{{proposalId}}
-Authorization: Bearer {{employerToken}}
-
-### 14. Shortlist a proposal (owner only)
-PATCH http://localhost:3001/proposals/{{proposalId}}/shortlist
-Authorization: Bearer {{employerToken}}
-
-### 15. Reject a proposal (owner only)
-PATCH http://localhost:3001/proposals/{{proposalId}}/reject
-Authorization: Bearer {{employerToken}}
-
-### 16. Request a revision (owner only)
-PATCH http://localhost:3001/proposals/{{proposalId}}/request-revision
-Authorization: Bearer {{employerToken}}
-
-### 17. Withdraw a proposal (expert / author)
-PATCH http://localhost:3001/proposals/{{proposalId}}/withdraw
-Authorization: Bearer {{expertToken}}
-
-### 18. Accept a proposal (owner only): creates the contract and funds escrow per milestone
-# Milestone amounts must sum to the contract total, stay within budgetMax,
-# and the employer wallet needs enough balance.
-# @name acceptProposal
-POST http://localhost:3001/proposals/{{proposalId}}/accept
-Authorization: Bearer {{employerToken}}
-Content-Type: application/json
-
-{
-  "milestones": [
-    { "title": "Design and schema", "amount": "40000.00" },
-    { "title": "Implementation", "amount": "60000.00" }
-  ]
-}
-
-{{
-  const contract = response.parsedBody?.data;
-  if (contract?.id) {
-    exports.contractId = contract.id;
-  }
-  if (contract?.milestones?.[0]?.id) {
-    exports.milestoneId = contract.milestones[0].id;
-  }
-}}
-
-###############################################################
-# CONTRACTS
-###############################################################
-
-### 19. List my contracts
-GET http://localhost:3001/contracts/me
-Authorization: Bearer {{employerToken}}
-
-### 20. Get a contract by id
-GET http://localhost:3001/contracts/{{contractId}}
-Authorization: Bearer {{employerToken}}
-
-### 21. List milestones for a contract
-# @name listMilestones
-GET http://localhost:3001/contracts/{{contractId}}/milestones
-Authorization: Bearer {{employerToken}}
-
-{{
-  if (response.parsedBody?.data?.[0]?.id) {
-    exports.milestoneId = response.parsedBody.data[0].id;
-  }
-}}
-
-###############################################################
-# MILESTONES
-###############################################################
-
-### 22. Expert submits deliverables
-PATCH http://localhost:3001/milestones/{{milestoneId}}/submit
-Authorization: Bearer {{expertToken}}
-Content-Type: application/json
-
-{
-  "deliverableUrls": [
-    "https://example.com/deliverables/design.pdf",
-    "https://github.com/example/repo/pull/1"
-  ]
-}
-
-### 23. Employer approves milestone (releases escrow to the expert)
-PATCH http://localhost:3001/milestones/{{milestoneId}}/approve
-Authorization: Bearer {{employerToken}}
-
-### 24. Dispute a milestone (employer or expert)
-PATCH http://localhost:3001/milestones/{{milestoneId}}/dispute
-Authorization: Bearer {{employerToken}}
+Authorization: Bearer {{register.response.body.accessToken}}

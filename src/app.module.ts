@@ -61,7 +61,6 @@ import { VerificationModule } from './verification/verification.module';
                 username: configService.get<string>('database.username'),
                 password: configService.get<string>('database.password'),
                 database: configService.get<string>('database.database'),
-                ssl: true
               }),
           synchronize: configService.get<boolean>('database.synchronize'),
           logging: configService.get<boolean>('database.logging'),
